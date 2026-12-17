@@ -16,7 +16,7 @@ export default function Owners() {
   return (
     <section className="section owners" id="owners" ref={root}>
       <div className="frame" data-reveal>
-        <img src="/photos/hero-4.jpg" alt="Bright living room with large windows" loading="lazy" />
+        <img src="/photos/hero-4.jpg" srcSet="/photos/hero-4-sm.jpg 900w, /photos/hero-4.jpg 2000w" sizes="(max-width: 860px) 100vw, 50vw" alt="Bright living room with large windows" loading="lazy" />
         <div className="chip-float"><span className="pill"><Icon name="check" size={13} /> Approved</span><small>Your listing has been published</small></div>
       </div>
       <div className="owners-copy">

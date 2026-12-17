@@ -4,6 +4,7 @@ import { gsap, ScrollTrigger, useGSAP, still } from '../lib/motion'
 import { useFeed } from '../pages/Browse'
 import PropertyCard from './PropertyCard'
 import Icon from './Icon'
+import { CardSkeletons } from './ui'
 
 /** Latest listings on the home page. */
 export default function Homes() {
@@ -27,12 +28,12 @@ export default function Homes() {
         <Link className="btn secondary" to="/homes">View all properties <Icon name="arrow" /></Link>
       </div>
  
-      <div className="grid">
+      {loading ? <CardSkeletons /> : <div className="grid">
         {shown.map((p) => (
           <PropertyCard key={p.propertyId} p={p} to={`/homes/${p.propertyId}`}
             saved={saved.has(p.propertyId)} onSave={toggle && (() => toggle(p.propertyId))} />
         ))}
-      </div>
+      </div>}
       {!loading && !shown.length && <p className="empty">No properties are available at the moment. Please check back soon.</p>}
     </section>
   )

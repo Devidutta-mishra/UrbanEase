@@ -42,7 +42,7 @@ export default function Hero() {
     <header className="hero" ref={root}>
       <div className="hero-top">
         <p className="eyebrow"><Icon name="shield" size={15} /> Verified rental homes across India</p>
-        <h1>Verified rental homes,<br />listed directly by owners.</h1>
+        <h1>Verified rental homes,{' '}<br />listed directly by owners.</h1>
         <p className="lede">Apartments, PG accommodation and shared flats for students and working professionals. Each listing is reviewed by our team before it is published.</p>
 
         <form className="search" onSubmit={submit}>
@@ -80,7 +80,7 @@ export default function Hero() {
       <div className="tiles">
         {TILES.map((t) => (
           <button key={t.label} className="tile" onClick={() => onSearch({ type: t.type, rooms: 0, maxRent: 0 })}>
-            <span className="tile-img"><img src={t.src} alt="" loading="eager" /></span>
+            <span className="tile-img"><img src={t.src} srcSet={t.src.includes('hero') ? `${t.src.replace('.jpg', '-sm.jpg')} 900w, ${t.src} 2000w` : undefined} sizes="(max-width: 600px) 70vw, 20vw" alt="" /></span>
             <span className="tile-label">{t.label} <Icon name="arrow" size={16} /></span>
           </button>
         ))}

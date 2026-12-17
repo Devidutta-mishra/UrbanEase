@@ -1,19 +1,23 @@
-import { useEffect, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router'
 import { AuthProvider, useAuth } from './lib/auth'
 import { startSmoothScroll, ScrollTrigger, toTop } from './lib/motion'
 import { Footer, Nav } from './components/Chrome'
-import { Empty, Spinner, ToastProvider } from './components/ui'
+import { Empty, Spinner, ToastProvider, useToast } from './components/ui'
 import Home from './pages/Home'
 import Browse from './pages/Browse'
-import PropertyPage from './pages/PropertyPage'
-import { Login, Reset, Signup } from './pages/Auth'
-import Account from './pages/Account'
-import { MyRequests, Saved } from './pages/Tenant'
-import Dashboard from './pages/owner/Dashboard'
-import ListingForm from './pages/owner/ListingForm'
-import OwnerRequests from './pages/owner/Requests'
-import { Approvals, Users } from './pages/Admin'
+const PropertyPage = lazy(() => import('./pages/PropertyPage'))
+const Login = lazy(() => import('./pages/Auth').then((m) => ({ default: m.Login })))
+const Signup = lazy(() => import('./pages/Auth').then((m) => ({ default: m.Signup })))
+const Reset = lazy(() => import('./pages/Auth').then((m) => ({ default: m.Reset })))
+const Account = lazy(() => import('./pages/Account'))
+const Saved = lazy(() => import('./pages/Tenant').then((m) => ({ default: m.Saved })))
+const MyRequests = lazy(() => import('./pages/Tenant').then((m) => ({ default: m.MyRequests })))
+const Dashboard = lazy(() => import('./pages/owner/Dashboard'))
+const ListingForm = lazy(() => import('./pages/owner/ListingForm'))
+const OwnerRequests = lazy(() => import('./pages/owner/Requests'))
+const Approvals = lazy(() => import('./pages/Admin').then((m) => ({ default: m.Approvals })))
+const Users = lazy(() => import('./pages/Admin').then((m) => ({ default: m.Users })))
 import type { Role } from './lib/types'
 
 function Guard({ role, children }: { role?: Role; children: ReactNode }) {
@@ -41,18 +45,39 @@ function GuestOnly({ children }: { children: ReactNode }) {
   return <>{children}</>
 }
 
+const TITLES: Record<string, string> = {
+  '/homes': 'Browse properties', '/login': 'Log in', '/signup': 'Create account', '/reset': 'Reset password', '/account': 'Your profile',
+  '/saved': 'Saved properties', '/requests': 'My requests', '/owner': 'My listings', '/owner/new': 'Add a listing', '/owner/requests': 'Requests',
+  '/admin': 'Approvals', '/admin/users': 'Users',
+}
+
+/** Tells a user why they were signed out, on whichever page they are. */
+function Notice() {
+  const { notice } = useAuth()
+  const toast = useToast()
+  const { pathname } = useLocation()
+  // The login form shows the message itself.
+  useEffect(() => { if (notice && pathname !== '/login') toast(notice, 'error') }, [notice, toast])
+  return null
+}
+
 function Routing() {
   const { pathname, hash } = useLocation()
   useEffect(() => { if (!hash) toTop(); requestAnimationFrame(() => ScrollTrigger.refresh()) }, [pathname, hash])
+  useEffect(() => {
+    const t = TITLES[pathname] ?? (pathname.startsWith('/homes/') ? 'Property' : pathname.startsWith('/owner/edit') ? 'Edit listing' : '')
+    document.title = t ? `${t} · UrbanEase` : 'UrbanEase · Verified rental homes'
+  }, [pathname])
   const bare = ['/login', '/signup', '/reset'].includes(pathname)
   return (
     <>
       {!bare && <Nav />}
-      <main>
+      <main key={pathname} className="enter">
+        <Suspense fallback={<div className="page"><Spinner /></div>}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/homes" element={<Browse />} />
-          <Route path="/homes/:id" element={<Guard><PropertyPage /></Guard>} />
+          <Route path="/homes/:id" element={<PropertyPage />} />
           <Route path="/login" element={<GuestOnly><Login /></GuestOnly>} />
           <Route path="/signup" element={<GuestOnly><Signup /></GuestOnly>} />
           <Route path="/reset" element={<Reset />} />
@@ -67,6 +92,7 @@ function Routing() {
           <Route path="/admin/users" element={<Guard role="admin"><Users /></Guard>} />
           <Route path="*" element={<div className="page"><Empty title="Page not found" text="The page you are looking for does not exist." /></div>} />
         </Routes>
+        </Suspense>
       </main>
       {!bare && <Footer />}
     </>
@@ -80,6 +106,7 @@ export default function App() {
     <BrowserRouter>
       <ToastProvider>
         <AuthProvider>
+          <Notice />
           <Routing />
         </AuthProvider>
       </ToastProvider>

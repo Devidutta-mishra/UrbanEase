@@ -33,7 +33,7 @@ export default function Why() {
         </div>
       </div>
       <figure className="frame tall" data-reveal>
-        <img src="/photos/hero-2.jpg" alt="Warm, well-lit bedroom" loading="lazy" />
+        <img src="/photos/hero-2.jpg" srcSet="/photos/hero-2-sm.jpg 900w, /photos/hero-2.jpg 1920w" sizes="(max-width: 860px) 100vw, 40vw" alt="Warm, well-lit bedroom" loading="lazy" />
       </figure>
     </section>
   )

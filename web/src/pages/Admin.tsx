@@ -1,24 +1,17 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { allowed, moderate, setSuspended, useLive, useProfiles, watchAllProperties, watchUsers, type Action } from '../lib/data'
+import { setSuspended, useLive, useProfiles, watchAllProperties, watchMyRequests, watchUsers } from '../lib/data'
+import Moderation from '../components/Moderation'
 import { date, rupees } from '../lib/format'
-import { ROLE_LABEL, type Profile, type Property } from '../lib/types'
+import { ROLE_LABEL, type Enquiry, type Profile, type Property } from '../lib/types'
 import { Badge, Contact, Empty, PageHead, Spinner, useAction } from '../components/ui'
 
 const TABS = [
   ['waiting', 'Waiting', ['pending', 'under_review']], ['approved', 'Live', ['approved']],
   ['returned', 'Returned', ['changes_requested', 'rejected']], ['all', 'All', null],
 ] as const
-const FIELDS = ['Title', 'Rent', 'Bedrooms', 'Bathrooms', 'Furnishing', 'Floor', 'Description', 'Photos', 'Location']
 
 function ListingRow({ p, owner }: { p: Property; owner: Profile | null | undefined }) {
-  const { busy, run } = useAction()
-  const [form, setForm] = useState<'reject' | 'changes' | ''>('')
-  const [comment, setComment] = useState('')
-  const [fields, setFields] = useState<string[]>([])
-  const can = (a: Action) => allowed[a](p.approvalStatus)
-  const act = (a: Action, done: string, ask?: string) => (!ask || confirm(ask)) && run(a, () => moderate(p, a), done)
-
   return (
     <article className="row">
       <Link to={`/homes/${p.propertyId}`} className="row-thumb">{p.imageUrls[0] ? <img src={p.imageUrls[0]} alt="" /> : null}</Link>
@@ -27,36 +20,28 @@ function ListingRow({ p, owner }: { p: Property; owner: Profile | null | undefin
         <p className="muted">{p.location} · {rupees(p.rent)} / month · {date(p.submittedAt || p.createdAt)}</p>
       </div>
       <div className="row-contact"><Contact name={owner?.displayName ?? '…'} phone={owner?.phoneNumber} email={owner?.email} avatar={owner?.avatarUrl} /></div>
-      <div className="row-actions">
-        {can('approve') && <button className="btn small" disabled={!!busy} onClick={() => act('approve', 'Listing approved and published.')}>Approve</button>}
-        {can('changes') && <button className="btn secondary small" onClick={() => setForm('changes')}>Request changes</button>}
-        {can('reject') && <button className="btn danger small" onClick={() => setForm('reject')}>Reject</button>}
-        {can('hide') && <button className="btn secondary small" disabled={!!busy} onClick={() => act('hide', 'Listing hidden.', 'Hide this listing from tenants?')}>Hide</button>}
-        {can('unhide') && <button className="btn small" disabled={!!busy} onClick={() => act('unhide', 'Listing restored.')}>Unhide</button>}
-        {can('archive') && <button className="btn secondary small" disabled={!!busy} onClick={() => act('archive', 'Listing archived.', 'Archive this listing?')}>Archive</button>}
-      </div>
-      {form && (
-        <form className="mod" onSubmit={(e) => {
-          e.preventDefault()
-          run(form, () => moderate(p, form, comment.trim(), fields), form === 'reject' ? 'Listing rejected.' : 'Changes requested.')
-            .then((ok) => { if (ok) { setForm(''); setComment(''); setFields([]) } })
-        }}>
-          <strong>{form === 'reject' ? 'Reason for rejection' : 'What should the owner change?'}</strong>
-          {form === 'changes' && (
-            <div className="checks">{FIELDS.map((f) => (
-              <label key={f} className={fields.includes(f) ? 'check on' : 'check'}>
-                <input type="checkbox" checked={fields.includes(f)} onChange={() => setFields(fields.includes(f) ? fields.filter((x) => x !== f) : [...fields, f])} />{f}
-              </label>
-            ))}</div>
-          )}
-          <textarea rows={2} required value={comment} onChange={(e) => setComment(e.target.value)} placeholder="The owner will see this message." />
-          <div className="row-actions">
-            <button className="btn small" disabled={!comment.trim() || !!busy}>Send</button>
-            <button type="button" className="btn secondary small" onClick={() => setForm('')}>Cancel</button>
-          </div>
-        </form>
-      )}
+      <Moderation p={p} />
     </article>
+  )
+}
+
+function UserDetail({ u }: { u: Profile }) {
+  const all = useLive(watchAllProperties, [], [] as Property[])
+  const reqs = useLive(watchMyRequests(u.uid), [u.uid], [] as Enquiry[])
+  const byId = new Map(all.data.map((p) => [p.propertyId, p]))
+  const owned = all.data.filter((p) => p.ownerId === u.uid)
+  const isOwner = u.role === 'owner'
+  const rows = isOwner ? owned.map((p) => ({ id: p.propertyId, title: p.title, note: p.location, status: p.approvalStatus }))
+    : reqs.data.map((r) => ({ id: r.propertyId, title: byId.get(r.propertyId)?.title ?? 'Deleted listing', note: date(r.appliedAt), status: r.status }))
+  return (
+    <div className="mod">
+      <strong>{isOwner ? 'Listings' : 'Requests'} ({rows.length})</strong>
+      {all.loading || reqs.loading ? <p className="muted small">Loading…</p> : rows.length ? (
+        <ul className="mini-list">{rows.map((r, i) => (
+          <li key={r.id + i}><Link to={`/homes/${r.id}`}>{r.title || 'Untitled'}</Link><small>{r.note}</small><Badge status={r.status} kind={isOwner ? 'approval' : 'enquiry'} /></li>
+        ))}</ul>
+      ) : <p className="muted small">Nothing yet.</p>}
+    </div>
   )
 }
 
@@ -91,6 +76,7 @@ export function Users() {
   const { busy, run } = useAction()
   const [q, setQ] = useState('')
   const [role, setRole] = useState('')
+  const [openUid, setOpenUid] = useState('')
   const rows = users.data.filter((u) => u.role !== 'admin' && (!role || u.role === role)
     && `${u.displayName} ${u.email}`.toLowerCase().includes(q.trim().toLowerCase()))
 
@@ -109,11 +95,13 @@ export function Users() {
               <div className="row-actions">
                 <Badge kind="plain" status={ROLE_LABEL[u.role] ?? 'No role'} />
                 {u.suspended && <Badge kind="plain" status="Suspended" />}
+                <button className="btn secondary small" aria-expanded={openUid === u.uid} onClick={() => setOpenUid(openUid === u.uid ? '' : u.uid)}>{openUid === u.uid ? 'Hide' : 'Details'}</button>
                 <button className={u.suspended ? 'btn small' : 'btn danger small'} disabled={busy === u.uid}
                   onClick={() => confirm(u.suspended ? `Restore ${u.displayName}?` : `Suspend ${u.displayName}?`) && run(u.uid, () => setSuspended(u.uid, !u.suspended), u.suspended ? 'User restored.' : 'User suspended.')}>
                   {u.suspended ? 'Restore' : 'Suspend'}
                 </button>
               </div>
+              {openUid === u.uid && <UserDetail u={u} />}
             </article>
           ))}
         </div>

@@ -34,7 +34,7 @@ export default function Home() {
               <button className="btn outline" onClick={listProperty}>List a property</button>
             </div>
           </div>
-          <img src="/photos/cta.jpg" alt="Clean, modern kitchen" loading="lazy" />
+          <img src="/photos/cta.jpg" srcSet="/photos/cta-sm.jpg 900w, /photos/cta.jpg 2000w" sizes="(max-width: 860px) 100vw, 45vw" alt="Clean, modern kitchen" loading="lazy" />
         </div>
       </section>
     </>

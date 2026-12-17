@@ -60,6 +60,10 @@ export function Nav() {
         {role === 'bachelor' && <><NavLink to="/saved">Saved</NavLink><NavLink to="/requests">My requests</NavLink></>}
         {!user && <><button onClick={() => section('how')}>How it works</button><button onClick={() => section('owners')}>For owners</button></>}
         <button onClick={() => section('faq')}>FAQ</button>
+        <div className="m-only">
+          {!user && <><Link className="btn secondary full" to="/login">Log in</Link><Link className="btn secondary full" to="/signup">Create account</Link></>}
+          {role !== 'bachelor' && role !== 'admin' && <button className="btn full" onClick={listProperty}><Icon name="plus" size={16} /> List a property</button>}
+        </div>
       </div>
       <div className="nav-actions">
         {!user && <Link className="ghost" to="/login">Log in</Link>}
@@ -85,6 +89,8 @@ export function Nav() {
 }
 
 export function Footer() {
+  const { user, logOut } = useAuth()
+  const nav = useNavigate()
   const section = useSection()
   const listProperty = useListProperty()
   return (
@@ -93,7 +99,7 @@ export function Footer() {
         <div><Logo /><p>Verified rental properties, listed directly by owners.</p></div>
         <div><h4>Tenants</h4><Link to="/homes">Browse homes</Link><button onClick={() => section('how')}>How it works</button><button onClick={() => section('faq')}>FAQ</button></div>
         <div><h4>Owners</h4><button onClick={listProperty}>List a property</button><button onClick={() => section('owners')}>Why list with us</button></div>
-        <div><h4>Account</h4><Link to="/login">Log in</Link><Link to="/signup">Create account</Link><a href="/credits.txt" target="_blank" rel="noreferrer">Photo credits</a></div>
+        <div><h4>Account</h4>{user ? <><Link to="/account">Profile</Link><button onClick={() => { nav('/'); logOut() }}>Log out</button></> : <><Link to="/login">Log in</Link><Link to="/signup">Create account</Link></>}<a href="/credits.txt" target="_blank" rel="noreferrer">Photo credits</a></div>
       </div>
       <p className="copy">© {new Date().getFullYear()} UrbanEase. All rights reserved.</p>
     </footer>

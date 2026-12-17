@@ -8,6 +8,12 @@ export const Spinner = ({ label = 'Loading' }: { label?: string }) => (
   <div className="spinner" role="status"><span /><p>{label}…</p></div>
 )
 
+export const CardSkeletons = ({ n = 3 }: { n?: number }) => (
+  <div className="grid" role="status" aria-label="Loading properties">
+    {Array.from({ length: n }, (_, i) => <div className="skel" key={i}><i /><b /><span /></div>)}
+  </div>
+)
+
 export function Empty({ title, text, action }: { title: string; text?: string; action?: ReactNode }) {
   return <div className="empty-box"><h3>{title}</h3>{text && <p>{text}</p>}{action}</div>
 }

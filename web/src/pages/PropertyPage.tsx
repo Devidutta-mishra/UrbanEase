@@ -9,6 +9,7 @@ import { date, rupees } from '../lib/format'
 import { ACTIVE_ENQUIRY, AMENITIES, type Review } from '../lib/types'
 import { Badge, Contact, Empty, Spinner, useAction } from '../components/ui'
 import Icon from '../components/Icon'
+import Moderation, { History } from '../components/Moderation'
 
 function Gallery({ urls, title }: { urls: string[]; title: string }) {
   const [i, setI] = useState(0)
@@ -66,16 +67,16 @@ function ReviewForm({ mine, onSave, busy }: { mine?: Review; onSave: (r: number,
 export default function PropertyPage() {
   const { id = '' } = useParams()
   const nav = useNavigate()
-  const { user, profile } = useAuth()
+  const { user, profile, loading } = useAuth()
   const { busy, run } = useAction()
-  const prop = useLive(watchProperty(id), [id], null)
+  const prop = useLive(watchProperty(id), [id, user?.uid], null)
   const p = prop.data
   const mine = useLive(user ? watchMyRequestFor(user.uid, id) : null, [user?.uid, id], null)
-  const reviews = useLive(watchReviews(id), [id], [] as Review[])
+  const reviews = useLive(user ? watchReviews(id) : null, [user?.uid, id], [] as Review[])
   const favs = useLive(user ? watchFavorites(user.uid) : null, [user?.uid], new Set<string>())
-  const people = useProfiles(p ? [p.ownerId] : [])
+  const people = useProfiles(p && user ? [p.ownerId] : [])
 
-  if (prop.loading) return <div className="page"><Spinner label="Loading property" /></div>
+  if (loading || prop.loading) return <div className="page"><Spinner label="Loading property" /></div>
   if (!p) return <div className="page"><Empty title="Property not found" text="It may have been removed by the owner." action={<Link className="btn" to="/homes">Browse properties</Link>} /></div>
 
   const isOwner = user?.uid === p.ownerId
@@ -131,7 +132,7 @@ export default function PropertyPage() {
               <ul className="reviews">{reviews.data.map((r) => (
                 <li key={r.reviewId}><div className="r-head"><strong>{r.reviewerName}</strong><Stars n={r.rating} size={14} /><small>{date(r.createdAt)}</small></div>{r.comment && <p>{r.comment}</p>}</li>
               ))}</ul>
-            ) : <p className="muted">No reviews yet.</p>}
+            ) : <p className="muted">{user ? 'No reviews yet.' : 'Log in to read reviews.'}</p>}
             {req && profile && !isOwner && (
               <ReviewForm key={myReview?.reviewId ?? 'new'} mine={myReview} busy={busy === 'review'}
                 onSave={(r, c) => run('review', () => saveReview(p, profile, r, c), 'Thank you. Your review has been saved.')} />
@@ -140,6 +141,7 @@ export default function PropertyPage() {
         </div>
 
         <aside className="side">
+          {profile?.role === 'admin' && <div className="panel"><p className="label">Moderation</p><p className="status-line">Status: <Badge status={p.approvalStatus} /></p><Moderation p={p} /></div>}
           <div className="panel">
             <p className="rent">{rupees(p.rent)}<small> / month</small></p>
             <dl className="costs">
@@ -179,8 +181,19 @@ export default function PropertyPage() {
               ? <Contact name={owner?.displayName ?? '…'} phone={owner?.phoneNumber} email={owner?.email} avatar={owner?.avatarUrl} />
               : <p className="locked"><Icon name="shield" size={16} /> Contact details are shared once you send a request.</p>}
           </div>
+          {(isOwner || profile?.role === 'admin') && <div className="panel"><p className="label">Review history</p><History p={p} /></div>}
         </aside>
       </div>
+
+      {!isOwner && (!user || profile?.role === 'bachelor') && (
+        <div className="buybar">
+          <p><strong>{rupees(p.rent)}</strong><small> / month</small></p>
+          {canRequest ? (
+            <button className="btn" disabled={busy === 'req'} onClick={() => run('req', () => sendRequest(p, user!.uid), 'Request sent. The owner’s contact details are now visible.')}>{busy === 'req' ? 'Sending…' : 'Request'}</button>
+          ) : !user ? <Link className="btn" to={`/login?next=/homes/${p.propertyId}`}>Log in to request</Link>
+            : <button className="btn secondary" onClick={() => document.querySelector('.side')?.scrollIntoView({ behavior: 'smooth' })}>{active ? 'View request' : 'Details'}</button>}
+        </div>
+      )}
     </div>
   )
 }
