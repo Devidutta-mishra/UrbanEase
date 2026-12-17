@@ -117,8 +117,12 @@ async function upload(path: string, file: File, max = 1600) {
   await uploadBytes(r, await compress(file, max), { contentType: 'image/jpeg' })
   return getDownloadURL(r)
 }
-export const uploadListingPhotos = (files: File[]) =>
-  Promise.all(files.map((f) => upload(`images/${crypto.randomUUID()}.jpg`, f)))
+/** Uploads what it can. A failed upload never blocks saving the listing itself. */
+export async function uploadListingPhotos(files: File[]) {
+  const done = await Promise.allSettled(files.map((f) => upload(`images/${crypto.randomUUID()}.jpg`, f)))
+  const urls = done.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []))
+  return { urls, failed: files.length - urls.length }
+}
 
 // ---------- listings (owner) ----------
 
@@ -127,7 +131,7 @@ const entry = (status: string, comment: string) =>
 
 export async function createListing(uid: string, input: ListingInput, photos: File[]) {
   const id = crypto.randomUUID()
-  const imageUrls = await uploadListingPhotos(photos)
+  const { urls: imageUrls, failed } = await uploadListingPhotos(photos)
   const now = Date.now()
   const p: Property = {
     ...BLANK_PROPERTY, ...input, propertyId: id, ownerId: uid, imageUrls,
@@ -135,7 +139,7 @@ export async function createListing(uid: string, input: ListingInput, photos: Fi
     reviewHistory: [entry('pending', 'Submitted for verification')],
   }
   await setDoc(doc(properties, id), p)
-  return id
+  return { id, failed }
 }
 
 const CONTENT_KEYS = Object.keys(BLANK_PROPERTY).filter((k) => ![
@@ -145,7 +149,8 @@ const CONTENT_KEYS = Object.keys(BLANK_PROPERTY).filter((k) => ![
 /** Saves owner edits. Changing a live listing, or editing a returned one, sends it back for review. */
 export async function updateListing(current: Property, input: ListingInput, keptUrls: string[], newPhotos: File[]) {
   if (!OWNER_EDITABLE.includes(current.approvalStatus)) throw new Error('This listing is under review and cannot be edited right now.')
-  const imageUrls = [...keptUrls, ...(await uploadListingPhotos(newPhotos))]
+  const { urls, failed } = await uploadListingPhotos(newPhotos)
+  const imageUrls = [...keptUrls, ...urls]
   const next = { ...current, ...input, imageUrls }
   const changed = CONTENT_KEYS.some((k) => JSON.stringify(next[k]) !== JSON.stringify(current[k]))
   const resubmit = (current.approvalStatus === 'approved' && changed) || ['changes_requested', 'rejected'].includes(current.approvalStatus)
@@ -153,7 +158,7 @@ export async function updateListing(current: Property, input: ListingInput, kept
   await updateDoc(doc(properties, current.propertyId), resubmit
     ? { ...content, approvalStatus: 'pending', adminComment: '', requestedChangeFields: [], submittedAt: Date.now(), reviewHistory: arrayUnion(entry('pending', 'Resubmitted for verification')) }
     : content)
-  return resubmit
+  return { resubmit, failed }
 }
 
 export async function submitForReview(p: Property) {

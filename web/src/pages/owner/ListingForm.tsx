@@ -6,7 +6,7 @@ import {
   AMENITIES, BALCONY, BATHROOMS, BHK, BLANK_PROPERTY, FLOORS, FURNISHING, LEASE, OWNER_EDITABLE, PARKING,
   PROPERTY_TYPES, TENANTS, TOTAL_FLOORS, type ListingInput,
 } from '../../lib/types'
-import { Empty, PageHead, Spinner, useAction } from '../../components/ui'
+import { Empty, PageHead, Spinner, useAction, useToast } from '../../components/ui'
 import Icon from '../../components/Icon'
 
 const MAX_PHOTOS = 10
@@ -50,6 +50,7 @@ export default function ListingForm() {
   const nav = useNavigate()
   const { user } = useAuth()
   const { busy, run } = useAction()
+  const toast = useToast()
   const existing = useLive(id ? watchProperty(id) : null, [id], null)
   const [f, setF] = useState<Form>(toForm(BLANK_PROPERTY))
   const [kept, setKept] = useState<string[]>([])
@@ -88,17 +89,15 @@ export default function ListingForm() {
     const missing = REQUIRED.filter(([k]) => !String(f[k] ?? '').trim()).map(([, l]) => l)
     if (missing.length) return setError(`Please complete: ${missing.join(', ')}.`)
     if (Number(f.rent) <= 0) return setError('Monthly rent must be greater than zero.')
-    if (!total) return setError('Please add at least one photograph.')
     const input = toInput(f)
     run('save', async () => {
-      if (editing) {
-        const resubmitted = await updateListing(existing.data!, input, kept, files)
-        nav('/owner', { state: resubmitted })
-      } else {
-        await createListing(user!.uid, input, files)
-        nav('/owner')
-      }
-    }, editing ? 'Listing updated.' : 'Listing submitted for review.')
+      const { failed } = editing
+        ? await updateListing(existing.data!, input, kept, files)
+        : await createListing(user!.uid, input, files)
+      const done = editing ? 'Listing updated.' : 'Listing submitted for review.'
+      toast(failed ? `${done} Photos could not be uploaded; you can add them later.` : done)
+      nav('/owner')
+    })
   }
 
   return (
@@ -141,7 +140,7 @@ export default function ListingForm() {
             ))}
           </div>
         </Section>
-        <Section title="Photographs" text={`Add up to ${MAX_PHOTOS} photos. The first photo is used as the cover.`}>
+        <Section title="Photographs" text={`Optional. Add up to ${MAX_PHOTOS} photos; the first is used as the cover.`}>
           <div className="span2 photos">
             {kept.map((u, i) => (
               <figure key={u}><img src={u} alt="" />{i === 0 && <figcaption>Cover</figcaption>}
@@ -161,7 +160,7 @@ export default function ListingForm() {
         {error && <p className="form-error" role="alert">{error}</p>}
         <div className="form-actions">
           <button type="button" className="btn secondary" onClick={() => nav('/owner')}>Cancel</button>
-          <button className="btn" disabled={busy === 'save'}>{busy === 'save' ? 'Saving… (uploading photos)' : editing ? 'Save changes' : 'Submit for review'}</button>
+          <button className="btn" disabled={busy === 'save'}>{busy === 'save' ? 'Saving…' : editing ? 'Save changes' : 'Submit for review'}</button>
         </div>
       </form>
     </div>

@@ -13,6 +13,8 @@ const MESSAGES: Record<string, string> = {
   'auth/network-request-failed': 'Network error. Please check your connection.',
   'permission-denied': 'You do not have permission to do this.',
   'storage/unauthorized': 'Photo upload was not permitted. Please contact support.',
+  'storage/unknown': 'Photo upload is currently unavailable. Please try again later.',
+  'storage/retry-limit-exceeded': 'Photo upload is currently unavailable. Please try again later.',
 }
 export function errorText(e: unknown) {
   const code = (e as { code?: string })?.code ?? ''

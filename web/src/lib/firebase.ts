@@ -16,3 +16,5 @@ export const app = initializeApp({
 export const auth = getAuth(app)
 export const db = getFirestore(app)
 export const storage = getStorage(app)
+// Fail quickly if Storage is unavailable instead of retrying for minutes.
+storage.maxUploadRetryTime = 15000
