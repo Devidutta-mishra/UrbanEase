@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { gsap, useGSAP, still } from '../lib/motion'
-import { NO_FILTERS, type Filters } from '../lib/listings'
+import { useNavigate } from 'react-router'
 import Icon from './Icon'
 
 const TYPES = [['', 'All homes'], ['Apartment', 'Apartment'], ['PG', 'PG'], ['Shared Room', 'Shared room'], ['Studio Apartment', 'Studio'], ['Independent House', 'Independent house']]
@@ -12,9 +12,19 @@ const TILES = [
   { src: '/photos/h2.jpg', type: 'Independent House', label: 'Independent houses' },
 ]
 
-export default function Hero({ onSearch }: { onSearch: (f: Filters) => void }) {
+type Search = { type: string; rooms: number; maxRent: number }
+
+export default function Hero() {
   const root = useRef<HTMLElement>(null)
-  const [f, setF] = useState<Filters>(NO_FILTERS)
+  const nav = useNavigate()
+  const [f, setF] = useState<Search>({ type: '', rooms: 0, maxRent: 0 })
+  const onSearch = (s: Search) => {
+    const q = new URLSearchParams()
+    if (s.type) q.set('type', s.type)
+    if (s.rooms) q.set('rooms', String(s.rooms))
+    if (s.maxRent) q.set('max', String(s.maxRent))
+    nav(`/homes${q.size ? `?${q}` : ''}`)
+  }
 
   useGSAP(() => {
     if (still) return
@@ -69,7 +79,7 @@ export default function Hero({ onSearch }: { onSearch: (f: Filters) => void }) {
 
       <div className="tiles">
         {TILES.map((t) => (
-          <button key={t.label} className="tile" onClick={() => onSearch({ ...NO_FILTERS, type: t.type })}>
+          <button key={t.label} className="tile" onClick={() => onSearch({ type: t.type, rooms: 0, maxRent: 0 })}>
             <span className="tile-img"><img src={t.src} alt="" loading="eager" /></span>
             <span className="tile-label">{t.label} <Icon name="arrow" size={16} /></span>
           </button>

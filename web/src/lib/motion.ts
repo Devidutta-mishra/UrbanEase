@@ -23,6 +23,11 @@ export function startSmoothScroll() {
   }
 }
 
+export function toTop() {
+  if (lenis) lenis.scrollTo(0, { immediate: true })
+  else window.scrollTo(0, 0)
+}
+
 export function goTo(selector: string) {
   const el = document.querySelector<HTMLElement>(selector)
   if (!el) return

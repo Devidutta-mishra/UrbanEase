@@ -1,74 +1,78 @@
-import { useEffect, useState } from 'react'
-import { goTo, startSmoothScroll, ScrollTrigger } from './lib/motion'
-import { NO_FILTERS, type Filters } from './lib/listings'
-import Hero from './components/Hero'
-import Why from './components/Why'
-import Homes from './components/Homes'
-import Steps from './components/Steps'
-import Owners from './components/Owners'
-import Faq from './components/Faq'
-import Icon from './components/Icon'
+import { useEffect, type ReactNode } from 'react'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
+import { AuthProvider, useAuth } from './lib/auth'
+import { startSmoothScroll, ScrollTrigger, toTop } from './lib/motion'
+import { Footer, Nav } from './components/Chrome'
+import { Empty, Spinner, ToastProvider } from './components/ui'
+import Home from './pages/Home'
+import Browse from './pages/Browse'
+import PropertyPage from './pages/PropertyPage'
+import { Login, Reset, Signup } from './pages/Auth'
+import Account from './pages/Account'
+import { MyRequests, Saved } from './pages/Tenant'
+import Dashboard from './pages/owner/Dashboard'
+import ListingForm from './pages/owner/ListingForm'
+import OwnerRequests from './pages/owner/Requests'
+import type { Role } from './lib/types'
 
-export default function App() {
-  const [filters, setFilters] = useState<Filters>(NO_FILTERS)
-  const [raised, setRaised] = useState(false)
+function Guard({ role, children }: { role?: Role; children: ReactNode }) {
+  const { user, profile, loading } = useAuth()
+  const { pathname } = useLocation()
+  if (loading) return <div className="page"><Spinner /></div>
+  if (!user) return <Navigate to={`/login?next=${encodeURIComponent(pathname)}`} replace />
+  if (role && profile?.role !== role) {
+    return <div className="page"><Empty title="This page is not available for your account"
+      text={role === 'owner' ? 'It is for property owners.' : 'It is for tenants.'} /></div>
+  }
+  return <>{children}</>
+}
 
-  useEffect(startSmoothScroll, [])
-  useEffect(() => {
-    document.fonts.ready.then(() => ScrollTrigger.refresh())
-    const on = () => setRaised(scrollY > 10)
-    addEventListener('scroll', on, { passive: true })
-    return () => removeEventListener('scroll', on)
-  }, [])
+function GuestOnly({ children }: { children: ReactNode }) {
+  const { user, loading } = useAuth()
+  if (loading) return <div className="page"><Spinner /></div>
+  return user ? <Navigate to="/" replace /> : <>{children}</>
+}
 
-  const show = (f: Filters) => { setFilters(f); requestAnimationFrame(() => goTo('#homes')) }
-  const Logo = () => <span className="logo"><span className="mark"><Icon name="home" size={16} /></span>UrbanEase</span>
-
+function Routing() {
+  const { pathname, hash } = useLocation()
+  useEffect(() => { if (!hash) toTop(); requestAnimationFrame(() => ScrollTrigger.refresh()) }, [pathname, hash])
+  const bare = ['/login', '/signup', '/reset'].includes(pathname)
   return (
     <>
-      <nav className={raised ? 'nav raised' : 'nav'}>
-        <button onClick={() => scrollTo({ top: 0, behavior: 'smooth' })} aria-label="UrbanEase home"><Logo /></button>
-        <div className="links">
-          <button onClick={() => goTo('#homes')}>Browse homes</button>
-          <button onClick={() => goTo('#how')}>How it works</button>
-          <button onClick={() => goTo('#owners')}>For owners</button>
-          <button onClick={() => goTo('#faq')}>FAQ</button>
-        </div>
-        <div className="nav-actions">
-          <button className="ghost">Log in</button>
-          <button className="btn small">List a property</button>
-        </div>
-      </nav>
+      {!bare && <Nav />}
       <main>
-        <Hero onSearch={show} />
-        <Why />
-        <Homes filters={filters} setFilters={setFilters} />
-        <Steps />
-        <Owners />
-        <Faq />
-        <section className="section cta-wrap">
-          <div className="cta">
-            <div>
-              <h2>Begin your search today.</h2>
-              <p>Explore verified properties, or list your own in a few minutes.</p>
-              <div className="cta-actions">
-                <button className="btn light" onClick={() => goTo('#homes')}>Browse properties <Icon name="arrow" /></button>
-                <button className="btn outline">List a property</button>
-              </div>
-            </div>
-            <img src="/photos/cta.jpg" alt="Clean, modern kitchen" loading="lazy" />
-          </div>
-        </section>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/homes" element={<Browse />} />
+          <Route path="/homes/:id" element={<Guard><PropertyPage /></Guard>} />
+          <Route path="/login" element={<GuestOnly><Login /></GuestOnly>} />
+          <Route path="/signup" element={<GuestOnly><Signup /></GuestOnly>} />
+          <Route path="/reset" element={<Reset />} />
+          <Route path="/account" element={<Guard><Account /></Guard>} />
+          <Route path="/saved" element={<Guard role="bachelor"><Saved /></Guard>} />
+          <Route path="/requests" element={<Guard role="bachelor"><MyRequests /></Guard>} />
+          <Route path="/owner" element={<Guard role="owner"><Dashboard /></Guard>} />
+          <Route path="/owner/new" element={<Guard role="owner"><ListingForm /></Guard>} />
+          <Route path="/owner/edit/:id" element={<Guard role="owner"><ListingForm /></Guard>} />
+          <Route path="/owner/requests" element={<Guard role="owner"><OwnerRequests /></Guard>} />
+          <Route path="*" element={<div className="page"><Empty title="Page not found" text="The page you are looking for does not exist." /></div>} />
+        </Routes>
       </main>
-      <footer>
-        <div className="foot-top">
-          <div><Logo /><p>Verified rental properties, listed directly by owners.</p></div>
-          <div><h4>Tenants</h4><button onClick={() => goTo('#homes')}>Browse homes</button><button onClick={() => goTo('#how')}>How it works</button><button onClick={() => goTo('#faq')}>FAQ</button></div>
-          <div><h4>Owners</h4><button onClick={() => goTo('#owners')}>List a property</button><button onClick={() => goTo('#faq')}>Verification</button></div>
-          <div><h4>About</h4><a href="https://github.com/Devidutta-mishra/UrbanEase/blob/developer/web/public/photos/CREDITS.md">Photo credits</a></div>
-        </div>
-        <p className="copy">© {new Date().getFullYear()} UrbanEase. All rights reserved.</p>
-      </footer>
+      {!bare && <Footer />}
     </>
+  )
+}
+
+export default function App() {
+  useEffect(startSmoothScroll, [])
+  useEffect(() => { document.fonts.ready.then(() => ScrollTrigger.refresh()) }, [])
+  return (
+    <BrowserRouter>
+      <ToastProvider>
+        <AuthProvider>
+          <Routing />
+        </AuthProvider>
+      </ToastProvider>
+    </BrowserRouter>
   )
 }

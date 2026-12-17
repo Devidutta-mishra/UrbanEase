@@ -2,9 +2,11 @@ import { useRef } from 'react'
 import { useGSAP, gsap, still } from '../lib/motion'
 import { photoReveal } from '../lib/fx'
 import Icon from './Icon'
+import { useListProperty } from './Chrome'
 
 export default function Owners() {
   const root = useRef<HTMLElement>(null)
+  const listProperty = useListProperty()
   useGSAP(() => {
     photoReveal(root.current)
     if (still) return
@@ -26,7 +28,7 @@ export default function Owners() {
           <li><Icon name="check" /> View every request and contact tenants directly</li>
           <li><Icon name="check" /> Update availability once the property is rented</li>
         </ul>
-        <button className="btn">List your property <Icon name="arrow" /></button>
+        <button className="btn" onClick={listProperty}>List your property <Icon name="arrow" /></button>
       </div>
     </section>
   )

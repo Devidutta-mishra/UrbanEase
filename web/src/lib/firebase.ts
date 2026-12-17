@@ -1,5 +1,7 @@
 import { initializeApp } from 'firebase/app'
+import { getAuth } from 'firebase/auth'
 import { getFirestore } from 'firebase/firestore'
+import { getStorage } from 'firebase/storage'
 
 const env = import.meta.env
 
@@ -11,4 +13,6 @@ export const app = initializeApp({
   messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID,
 })
 
+export const auth = getAuth(app)
 export const db = getFirestore(app)
+export const storage = getStorage(app)
