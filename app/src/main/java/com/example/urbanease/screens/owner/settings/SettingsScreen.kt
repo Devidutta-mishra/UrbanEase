@@ -81,7 +81,7 @@ fun SettingsScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(padding)
-                        .background(Color(0xFFF8F9FA))
+                        .background(Color(0xFFF5EFE6))
                         .verticalScroll(rememberScrollState())
                 ) {
                     Column(
@@ -150,7 +150,7 @@ fun SettingsScreen(
                                 }
                             },
                             modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF5F5F5)),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF5EFE6)),
                             shape = RoundedCornerShape(12.dp),
                             contentPadding = PaddingValues(16.dp)
                         ) {
@@ -194,7 +194,7 @@ fun SettingsItem(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Surface(
-                    color = Color(0xFFE8F5E9),
+                    color = Color(0xFFDCEBE8),
                     shape = RoundedCornerShape(8.dp),
                     modifier = Modifier.size(40.dp)
                 ) {

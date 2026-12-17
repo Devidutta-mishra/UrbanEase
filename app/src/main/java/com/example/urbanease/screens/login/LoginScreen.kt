@@ -141,13 +141,13 @@ fun LoginContent(
                 painter = painterResource(id = R.drawable.ic_launcher_foreground),
                 contentDescription = null,
                 modifier = Modifier.size(32.dp),
-                tint = Color(0xFF245D69)
+                tint = Color(0xFF1D6A6E)
             )
             Text(
                 text = "UrbanEase",
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF245D69)
+                color = Color(0xFF1D6A6E)
             )
         }
 
@@ -237,7 +237,7 @@ fun LoginContent(
             Text(text = "Don't have an account? ", color = Color.Gray)
             Text(
                 text = "Create Account",
-                color = Color(0xFF245D69),
+                color = Color(0xFF1D6A6E),
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.clickable { onNavigateToSignup() }
             )
@@ -287,7 +287,7 @@ fun CreateAccountContent(
                 Icon(
                     Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = "Back",
-                    tint = Color(0xFF245D69)
+                    tint = Color(0xFF1D6A6E)
                 )
             }
 
@@ -295,7 +295,7 @@ fun CreateAccountContent(
                 text = "UrbanEase",
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF245D69)
+                color = Color(0xFF1D6A6E)
             )
             Spacer(modifier = Modifier.width(48.dp))
         }
@@ -321,7 +321,7 @@ fun CreateAccountContent(
             text = "SELECT YOUR ROLE",
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
-            color = Color(0xFF245D69)
+            color = Color(0xFF1D6A6E)
         )
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -332,7 +332,7 @@ fun CreateAccountContent(
                 Surface(
                     onClick = { selectedRole.value = role.lowercase() },
                     shape = RoundedCornerShape(20.dp),
-                    color = if (isSelected) Color(0xFF245D69) else Color(0xFFF2F2F2),
+                    color = if (isSelected) Color(0xFF1D6A6E) else Color(0xFFEDE4D6),
                     modifier = Modifier.height(40.dp)
                 ) {
                     Box(
@@ -393,7 +393,7 @@ fun CreateAccountContent(
             Checkbox(
                 checked = termsAccepted.value,
                 onCheckedChange = { termsAccepted.value = it },
-                colors = CheckboxDefaults.colors(checkedColor = Color(0xFF245D69))
+                colors = CheckboxDefaults.colors(checkedColor = Color(0xFF1D6A6E))
             )
             Text(
                 text = "By creating an account, you agree to our Terms of Service and Privacy Policy.",
@@ -440,7 +440,7 @@ fun CreateAccountContent(
             Text(text = "Already have an account? ", color = Color.Gray)
             Text(
                 text = "Sign In",
-                color = Color(0xFF245D69),
+                color = Color(0xFF1D6A6E),
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.clickable { onNavigateToLogin() }
             )
@@ -478,7 +478,7 @@ fun CustomInputField(
                     text = trailingText,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
-                    color = Color(0xFF245D69),
+                    color = Color(0xFF1D6A6E),
                     modifier = Modifier.clickable { /* Handle forgot password */ }
                 )
             }
@@ -506,8 +506,8 @@ fun CustomInputField(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(12.dp),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = Color(0xFF245D69),
-                unfocusedBorderColor = Color(0xFFEEEEEE),
+                focusedBorderColor = Color(0xFF1D6A6E),
+                unfocusedBorderColor = Color(0xFFE2D6C4),
                 focusedContainerColor = Color.White,
                 unfocusedContainerColor = Color.White,
                 focusedTextColor = Color.Black,
@@ -540,7 +540,7 @@ fun SocialButton(text: String, icon: Int, modifier: Modifier = Modifier) {
         onClick = { /* Handle Social Login */ },
         modifier = modifier.height(48.dp),
         shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.dp, Color(0xFFEEEEEE)),
+        border = BorderStroke(1.dp, Color(0xFFE2D6C4)),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.Black)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

@@ -69,7 +69,7 @@ fun AdminUsersScreen(
                     .height(52.dp),
                 shape = RoundedCornerShape(14.dp),
                 color = Color.White,
-                border = BorderStroke(1.dp, Color(0xFFE0E0E0))
+                border = BorderStroke(1.dp, Color(0xFFE2D6C4))
             ) {
                 Row(
                     modifier = Modifier
@@ -102,7 +102,7 @@ fun AdminUsersScreen(
                     val selected = role == uiState.roleFilter
                     Surface(
                         modifier = Modifier.clickable { viewModel.onRoleFilterChanged(role) },
-                        color = if (selected) PrimaryTeal else Color(0xFFEEEEEE),
+                        color = if (selected) PrimaryTeal else Color(0xFFE2D6C4),
                         shape = RoundedCornerShape(20.dp)
                     ) {
                         Text(

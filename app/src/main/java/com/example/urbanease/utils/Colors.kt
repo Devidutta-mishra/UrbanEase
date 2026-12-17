@@ -3,7 +3,7 @@ package com.example.urbanease.utils
 import androidx.compose.ui.graphics.Color
 
 object Colors{
-    val Background = Color(0xFFF2F2F7) // Light system background
+    val Background = Color(0xFFEDE4D6) // Light system background
     val Primary = Color(0xFF007AFF) // iOS Blue
     val Secondary = Color(0xFF5856D6) // iOS Purple
     val Accent = Color(0xFF34C759) // iOS Green accent

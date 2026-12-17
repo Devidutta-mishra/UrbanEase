@@ -75,7 +75,7 @@ fun AdSummaryScreen(navController: NavHostController, viewModel: PostAdViewModel
                     onClick = { navController.popBackStack() },
                     modifier = Modifier
                         .size(40.dp)
-                        .background(Color(0xFFF7F7F7), CircleShape)
+                        .background(Color(0xFFEDE4D6), CircleShape)
                 ) {
                     Icon(
                         Icons.AutoMirrored.Filled.ArrowBack,
@@ -372,7 +372,7 @@ fun SummaryDetailSection(title: String, items: List<Pair<String, String>>) {
         HorizontalDivider(
             modifier = Modifier.padding(top = 12.dp),
             thickness = 0.5.dp,
-            color = Color(0xFFEEEEEE)
+            color = Color(0xFFE2D6C4)
         )
     }
 }

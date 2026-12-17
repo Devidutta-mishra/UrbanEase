@@ -70,7 +70,7 @@ fun EditProfileScreen(
                 )
             )
         },
-        containerColor = Color(0xFFF8F9FA)
+        containerColor = Color(0xFFF5EFE6)
     ) { padding ->
         if (uiState.isLoading) {
             Box(

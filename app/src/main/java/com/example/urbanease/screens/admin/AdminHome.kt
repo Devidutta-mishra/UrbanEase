@@ -145,7 +145,7 @@ fun AdminHome(navController: NavHostController, viewModel: AdminHomeViewModel = 
                         title = "Total Owners",
                         value = uiState.owners.size.toString(),
                         badge = "+12%",
-                        iconBg = Color(0xFFE0F2F1)
+                        iconBg = Color(0xFFDCEBE8)
                     )
                     StatsCard(
                         icon = Icons.Default.Person,
@@ -158,7 +158,7 @@ fun AdminHome(navController: NavHostController, viewModel: AdminHomeViewModel = 
                         icon = Icons.Default.Home,
                         title = "Total Listings",
                         value = uiState.properties.size.toString(),
-                        iconBg = Color(0xFFE8F5E9)
+                        iconBg = Color(0xFFDCEBE8)
                     )
                     StatsCard(
                         icon = Icons.Default.PendingActions,
@@ -167,7 +167,7 @@ fun AdminHome(navController: NavHostController, viewModel: AdminHomeViewModel = 
                             it.approvalStatus == Property.APPROVAL_PENDING ||
                                 it.approvalStatus == Property.APPROVAL_UNDER_REVIEW
                         }.toString(),
-                        iconBg = Color(0xFFFFF3E0)
+                        iconBg = Color(0xFFF6E6CB)
                     )
                 }
             }
@@ -377,7 +377,7 @@ fun FilterChips(
             val isSelected = filter == selectedFilter
             Surface(
                 modifier = Modifier.clickable { onFilterSelected(filter) },
-                color = if (isSelected) PrimaryTeal else Color(0xFFEEEEEE),
+                color = if (isSelected) PrimaryTeal else Color(0xFFE2D6C4),
                 shape = RoundedCornerShape(20.dp),
             ) {
                 Text(
@@ -431,7 +431,7 @@ fun ListingCard(ad: Property, onClick: () -> Unit) {
                     color = when (ad.approvalStatus) {
                         Property.APPROVAL_APPROVED -> StatusApproved
                         Property.APPROVAL_REJECTED -> Color(0xFFFFE0E0)
-                        else -> Color(0xFFFFF4CC)
+                        else -> Color(0xFFF6E6CB)
                     },
                     shape = RoundedCornerShape(8.dp),
                     modifier = Modifier
@@ -444,7 +444,7 @@ fun ListingCard(ad: Property, onClick: () -> Unit) {
                         color = when (ad.approvalStatus) {
                             Property.APPROVAL_APPROVED -> StatusApprovedText
                             Property.APPROVAL_REJECTED -> Color(0xFF991B1B)
-                            else -> Color(0xFF8A4B08)
+                            else -> Color(0xFF8A5A14)
                         },
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold

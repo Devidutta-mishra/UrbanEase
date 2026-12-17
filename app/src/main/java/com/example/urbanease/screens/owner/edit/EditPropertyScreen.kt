@@ -71,7 +71,7 @@ fun EditPropertyScreen(
                     onClick = { navController.popBackStack() },
                     modifier = Modifier
                         .size(40.dp)
-                        .background(Color(0xFFF7F7F7), CircleShape)
+                        .background(Color(0xFFEDE4D6), CircleShape)
                 ) {
                     Icon(
                         Icons.AutoMirrored.Filled.ArrowBack,
@@ -134,7 +134,7 @@ fun EditPropertyScreen(
                     colors = ButtonDefaults.buttonColors(
                         containerColor = BrandGreen,
                         contentColor = Color.White,
-                        disabledContainerColor = Color(0xFFE0E0E0),
+                        disabledContainerColor = Color(0xFFE2D6C4),
                         disabledContentColor = Color.White.copy(alpha = 0.6f)
                     ),
                     shape = RoundedCornerShape(16.dp)

@@ -56,7 +56,7 @@ fun OwnerHome(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .background(Color(0xFFF8F9FA))
+                .background(Color(0xFFF5EFE6))
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -248,19 +248,19 @@ private data class ListingStatusVisual(
 fun OwnerListingStatusBadge(approvalStatus: String, modifier: Modifier = Modifier) {
     val visual = when (approvalStatus) {
         Property.APPROVAL_APPROVED ->
-            ListingStatusVisual("Verified", Color(0xFFE8F5E9), Color(0xFF2E7D32), Icons.Default.Verified)
+            ListingStatusVisual("Verified", Color(0xFFDCEBE8), Color(0xFF2E7D32), Icons.Default.Verified)
         Property.APPROVAL_CHANGES_REQUESTED ->
             ListingStatusVisual("Action required", Color(0xFFFFEBEE), Color(0xFFC62828), Icons.Default.Warning)
         Property.APPROVAL_REJECTED ->
             ListingStatusVisual("Rejected", Color(0xFFFFEBEE), Color(0xFFC62828), Icons.Default.Warning)
         Property.APPROVAL_PENDING, Property.APPROVAL_UNDER_REVIEW ->
-            ListingStatusVisual("In review", Color(0xFFFFF3E0), Color(0xFFE65100), Icons.Default.Pending)
+            ListingStatusVisual("In review", Color(0xFFF6E6CB), Color(0xFFE65100), Icons.Default.Pending)
         Property.APPROVAL_HIDDEN ->
-            ListingStatusVisual("Hidden", Color(0xFFF1F5F9), Color(0xFF455A64), Icons.Default.Pending)
+            ListingStatusVisual("Hidden", Color(0xFFEDE4D6), Color(0xFF6E675C), Icons.Default.Pending)
         Property.APPROVAL_ARCHIVED ->
-            ListingStatusVisual("Archived", Color(0xFFF1F5F9), Color(0xFF455A64), Icons.Default.Pending)
+            ListingStatusVisual("Archived", Color(0xFFEDE4D6), Color(0xFF6E675C), Icons.Default.Pending)
         else ->
-            ListingStatusVisual("Draft", Color(0xFFF1F5F9), Color(0xFF455A64), Icons.Default.Pending)
+            ListingStatusVisual("Draft", Color(0xFFEDE4D6), Color(0xFF6E675C), Icons.Default.Pending)
     }
 
     Row(

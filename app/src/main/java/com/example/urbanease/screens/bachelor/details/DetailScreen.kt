@@ -133,7 +133,7 @@ fun DetailScreen(
                         Text(
                             "UrbanEase",
                             fontWeight = FontWeight.SemiBold,
-                            color = Color(0xFF0D4660)
+                            color = Color(0xFF134A4D)
                         )
                     },
                     navigationIcon = {
@@ -141,11 +141,11 @@ fun DetailScreen(
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = "Back",
-                                tint = Color(0xFF0D4660)
+                                tint = Color(0xFF134A4D)
                             )
                         }
                     },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFFF7F8FB))
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFFF5EFE6))
                 )
             },
             bottomBar = {
@@ -166,7 +166,7 @@ fun DetailScreen(
                             Column {
                                 Text(
                                     text = "TOTAL / MONTHLY",
-                                    color = Color(0xFF6B7280),
+                                    color = Color(0xFF6E675C),
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     letterSpacing = 1.sp
@@ -175,7 +175,7 @@ fun DetailScreen(
                                     text = "₹${formatRent(property.rent)}",
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 30.sp,
-                                    color = Color(0xFF111827)
+                                    color = Color(0xFF2B2A26)
                                 )
                             }
                             Button(
@@ -189,7 +189,7 @@ fun DetailScreen(
                                     }
                                 },
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = Color(0xFF0C7B91),
+                                    containerColor = Color(0xFF1D6A6E),
                                     contentColor = Color.White
                                 ),
                                 shape = RoundedCornerShape(20.dp),
@@ -220,7 +220,7 @@ fun DetailScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color(0xFFF7F8FB))
+                    .background(Color(0xFFF5EFE6))
                     .padding(paddingValues)
                     .verticalScroll(rememberScrollState())
             ) {
@@ -238,13 +238,13 @@ fun DetailScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         ListingBadge(
                             text = "NEW LISTING",
-                            containerColor = Color(0xFFFFF2E5),
-                            textColor = Color(0xFF8A4B08)
+                            containerColor = Color(0xFFF6E6CB),
+                            textColor = Color(0xFF8A5A14)
                         )
                         ListingBadge(
                             text = "VERIFIED",
-                            containerColor = Color(0xFFE7F2F5),
-                            textColor = Color(0xFF0D6780)
+                            containerColor = Color(0xFFDCEBE8),
+                            textColor = Color(0xFF1D6A6E)
                         )
                     }
 
@@ -253,7 +253,7 @@ fun DetailScreen(
                         text = property.title,
                         fontSize = 31.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        color = Color(0xFF111827),
+                        color = Color(0xFF2B2A26),
                         lineHeight = 36.sp
                     )
                     Spacer(modifier = Modifier.height(10.dp))
@@ -261,13 +261,13 @@ fun DetailScreen(
                         Icon(
                             imageVector = Icons.Default.LocationOn,
                             contentDescription = null,
-                            tint = Color(0xFF4B5563),
+                            tint = Color(0xFF6E675C),
                             modifier = Modifier.size(17.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = property.location,
-                            color = Color(0xFF4B5563),
+                            color = Color(0xFF6E675C),
                             fontSize = 15.sp
                         )
                     }
@@ -312,14 +312,14 @@ fun DetailScreen(
                     SectionCard {
                         Text(
                             text = property.location,
-                            color = Color(0xFF111827),
+                            color = Color(0xFF2B2A26),
                             fontSize = 18.sp,
                             fontWeight = FontWeight.SemiBold
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
                             text = "Apply to unlock the owner contact details and continue the conversation directly for this property.",
-                            color = Color(0xFF6B7280),
+                            color = Color(0xFF6E675C),
                             fontSize = 14.sp,
                             lineHeight = 22.sp
                         )
@@ -329,7 +329,7 @@ fun DetailScreen(
                                 .fillMaxWidth()
                                 .height(180.dp),
                             shape = RoundedCornerShape(24.dp),
-                            color = Color(0xFFE7F2F5)
+                            color = Color(0xFFDCEBE8)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 PropertyImage(
@@ -338,7 +338,7 @@ fun DetailScreen(
                                 )
                                 Surface(
                                     shape = CircleShape,
-                                    color = Color(0xFF0C7B91),
+                                    color = Color(0xFF1D6A6E),
                                     shadowElevation = 6.dp
                                 ) {
                                     Box(
@@ -412,7 +412,7 @@ private fun ReviewsSection(
         if (uiState.reviewCount == 0) {
             Text(
                 text = "No reviews yet.",
-                color = Color(0xFF6B7280),
+                color = Color(0xFF6E675C),
                 fontSize = 14.sp
             )
         } else {
@@ -421,14 +421,14 @@ private fun ReviewsSection(
                     text = String.format(Locale.getDefault(), "%.1f", uiState.averageRating),
                     fontSize = 34.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    color = Color(0xFF111827)
+                    color = Color(0xFF2B2A26)
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Column {
                     StarRow(rating = uiState.averageRating.toInt(), size = 18)
                     Text(
                         text = "${uiState.reviewCount} review${if (uiState.reviewCount == 1) "" else "s"}",
-                        color = Color(0xFF6B7280),
+                        color = Color(0xFF6E675C),
                         fontSize = 13.sp
                     )
                 }
@@ -445,13 +445,13 @@ private fun ReviewsSection(
                             review.reviewerName.ifBlank { "Tenant" },
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp,
-                            color = Color(0xFF111827)
+                            color = Color(0xFF2B2A26)
                         )
                         StarRow(rating = review.rating, size = 14)
                     }
                     if (review.comment.isNotBlank()) {
                         Spacer(modifier = Modifier.height(4.dp))
-                        Text(review.comment, color = Color(0xFF1F2937), fontSize = 14.sp, lineHeight = 20.sp)
+                        Text(review.comment, color = Color(0xFF2B2A26), fontSize = 14.sp, lineHeight = 20.sp)
                     }
                 }
             }
@@ -481,16 +481,16 @@ private fun ReviewComposer(
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = Color(0xFFF7F8FB),
+        color = Color(0xFFF5EFE6),
         shape = RoundedCornerShape(18.dp),
-        border = BorderStroke(1.dp, Color(0xFFEEF1F4))
+        border = BorderStroke(1.dp, Color(0xFFE2D6C4))
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
                 if (initialRating > 0) "Update your review" else "Write a review",
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp,
-                color = Color(0xFF111827)
+                color = Color(0xFF2B2A26)
             )
             Spacer(modifier = Modifier.height(10.dp))
             Row {
@@ -509,17 +509,17 @@ private fun ReviewComposer(
             androidx.compose.material3.OutlinedTextField(
                 value = comment,
                 onValueChange = { comment = it },
-                placeholder = { Text("Share your experience (optional)", color = Color(0xFF9CA3AF)) },
+                placeholder = { Text("Share your experience (optional)", color = Color(0xFF6E675C)) },
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 2,
                 colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = Color(0xFF111827),
-                    unfocusedTextColor = Color(0xFF111827),
+                    focusedTextColor = Color(0xFF2B2A26),
+                    unfocusedTextColor = Color(0xFF2B2A26),
                     focusedContainerColor = Color.White,
                     unfocusedContainerColor = Color.White,
-                    focusedBorderColor = Color(0xFF0C7B91),
-                    unfocusedBorderColor = Color(0xFFD1D5DB),
-                    cursorColor = Color(0xFF0C7B91)
+                    focusedBorderColor = Color(0xFF1D6A6E),
+                    unfocusedBorderColor = Color(0xFFE2D6C4),
+                    cursorColor = Color(0xFF1D6A6E)
                 )
             )
             Spacer(modifier = Modifier.height(12.dp))
@@ -529,7 +529,7 @@ private fun ReviewComposer(
                 modifier = Modifier.fillMaxWidth().height(48.dp),
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF0C7B91),
+                    containerColor = Color(0xFF1D6A6E),
                     contentColor = Color.White
                 )
             ) {
@@ -616,7 +616,7 @@ fun PropertyImage(
     Surface(
         modifier = if (onClick != null) modifier.clickable { onClick() } else modifier,
         shape = shape,
-        color = Color(0xFFEDEFF2)
+        color = Color(0xFFEDE4D6)
     ) {
         if (!imageUrl.isNullOrBlank()) {
             Image(
@@ -658,7 +658,7 @@ fun RentOverviewCard(property: Property) {
     SectionCard {
         Text(
             text = "MONTHLY RENT",
-            color = Color(0xFF1F2937),
+            color = Color(0xFF2B2A26),
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
             letterSpacing = 1.4.sp
@@ -667,14 +667,14 @@ fun RentOverviewCard(property: Property) {
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
                 text = "₹${formatRent(property.rent)}",
-                color = Color(0xFF0D6780),
+                color = Color(0xFF1D6A6E),
                 fontSize = 38.sp,
                 fontWeight = FontWeight.ExtraBold
             )
             Spacer(modifier = Modifier.width(6.dp))
             Text(
                 text = "/mo",
-                color = Color(0xFF111827),
+                color = Color(0xFF2B2A26),
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Medium
             )
@@ -696,13 +696,13 @@ fun OverviewStat(value: String, label: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = value,
-            color = Color(0xFF111827),
+            color = Color(0xFF2B2A26),
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold
         )
         Text(
             text = label,
-            color = Color(0xFF6B7280),
+            color = Color(0xFF6E675C),
             fontSize = 11.sp,
             fontWeight = FontWeight.Medium,
             letterSpacing = 0.8.sp
@@ -716,7 +716,7 @@ fun SectionTitle(text: String) {
         text = text,
         fontSize = 18.sp,
         fontWeight = FontWeight.Bold,
-        color = Color(0xFF111827)
+        color = Color(0xFF2B2A26)
     )
 }
 
@@ -726,7 +726,7 @@ fun SectionCard(content: @Composable ColumnScope.() -> Unit) {
         modifier = Modifier.fillMaxWidth(),
         color = Color.White,
         shape = RoundedCornerShape(26.dp),
-        border = BorderStroke(1.dp, Color(0xFFEEF1F4))
+        border = BorderStroke(1.dp, Color(0xFFE2D6C4))
     ) {
         Column(modifier = Modifier.padding(20.dp), content = content)
     }
@@ -793,19 +793,19 @@ fun PropertyInfoCard(
         modifier = modifier.wrapContentHeight(),
         color = Color.White,
         shape = RoundedCornerShape(20.dp),
-        border = BorderStroke(1.dp, Color(0xFFEEF1F4))
+        border = BorderStroke(1.dp, Color(0xFFE2D6C4))
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Surface(
                 modifier = Modifier.size(40.dp),
                 shape = RoundedCornerShape(12.dp),
-                color = Color(0xFFEAF4F6)
+                color = Color(0xFFDCEBE8)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        tint = Color(0xFF0C7B91),
+                        tint = Color(0xFF1D6A6E),
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -813,13 +813,13 @@ fun PropertyInfoCard(
             Spacer(modifier = Modifier.height(14.dp))
             Text(
                 text = label,
-                color = Color(0xFF6B7280),
+                color = Color(0xFF6E675C),
                 fontSize = 12.sp
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = value,
-                color = Color(0xFF111827),
+                color = Color(0xFF2B2A26),
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold
             )
@@ -833,7 +833,7 @@ fun OwnerDetailsCard(owner: MUser?, property: Property, bookingStatus: String?) 
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
-        border = BorderStroke(1.dp, Color(0xFFD9E9ED))
+        border = BorderStroke(1.dp, Color(0xFFDCEBE8))
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
             Row(
@@ -845,14 +845,14 @@ fun OwnerDetailsCard(owner: MUser?, property: Property, bookingStatus: String?) 
                     text = "Owner Contact Information",
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF111827),
+                    color = Color(0xFF2B2A26),
                     modifier = Modifier.weight(1f)
                 )
                 if (!bookingStatus.isNullOrBlank()) {
                     ListingBadge(
                         text = "ENQUIRED",
-                        containerColor = Color(0xFFE7F2F5),
-                        textColor = Color(0xFF0C7B91)
+                        containerColor = Color(0xFFDCEBE8),
+                        textColor = Color(0xFF1D6A6E)
                     )
                 }
             }
@@ -860,7 +860,7 @@ fun OwnerDetailsCard(owner: MUser?, property: Property, bookingStatus: String?) 
             Text(
                 text = "You have already requested this property. You can now contact the owner directly.",
                 fontSize = 14.sp,
-                color = Color(0xFF6B7280),
+                color = Color(0xFF6E675C),
                 lineHeight = 21.sp
             )
             Spacer(modifier = Modifier.height(14.dp))
@@ -886,13 +886,13 @@ fun ContactRow(icon: ImageVector, text: String) {
         Surface(
             modifier = Modifier.size(38.dp),
             shape = RoundedCornerShape(12.dp),
-            color = Color(0xFFEAF4F6)
+            color = Color(0xFFDCEBE8)
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = Color(0xFF0C7B91),
+                    tint = Color(0xFF1D6A6E),
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -900,7 +900,7 @@ fun ContactRow(icon: ImageVector, text: String) {
         Spacer(modifier = Modifier.width(12.dp))
         Text(
             text = text,
-            color = Color(0xFF111827),
+            color = Color(0xFF2B2A26),
             fontSize = 15.sp,
             modifier = Modifier.widthIn(min = 0.dp)
         )
@@ -952,10 +952,10 @@ fun AmenitiesSection(property: Property) {
                     .padding(vertical = 6.dp),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(label, color = Color(0xFF6B7280), fontSize = 14.sp)
+                Text(label, color = Color(0xFF6E675C), fontSize = 14.sp)
                 Text(
                     value,
-                    color = Color(0xFF111827),
+                    color = Color(0xFF2B2A26),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -965,7 +965,7 @@ fun AmenitiesSection(property: Property) {
             Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = "INCLUDED",
-                color = Color(0xFF6B7280),
+                color = Color(0xFF6E675C),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.sp
@@ -973,7 +973,7 @@ fun AmenitiesSection(property: Property) {
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = amenities.joinToString("   •   "),
-                color = Color(0xFF111827),
+                color = Color(0xFF2B2A26),
                 fontSize = 14.sp,
                 lineHeight = 24.sp
             )

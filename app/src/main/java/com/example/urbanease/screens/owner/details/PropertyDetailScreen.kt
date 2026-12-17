@@ -337,7 +337,7 @@ private fun PropertyDetailsContent(
             colors = ButtonDefaults.buttonColors(
                 containerColor = BrandGreen,
                 contentColor = Color.White,
-                disabledContainerColor = Color(0xFFE0E0E0),
+                disabledContainerColor = Color(0xFFE2D6C4),
                 disabledContentColor = Color.White.copy(alpha = 0.6f)
             )
         ) {
@@ -464,7 +464,7 @@ private fun AvailabilityOption(
     enabled: Boolean,
     onClick: () -> Unit
 ) {
-    val container = if (selected) BrandGreen else Color(0xFFF1F5F9)
+    val container = if (selected) BrandGreen else Color(0xFFEDE4D6)
     val content = if (selected) Color.White else Color.Black
 
     Surface(
@@ -556,7 +556,7 @@ private fun PropertyStatusBadge(status: String) {
     StatusBadge(
         label = status.toDisplayLabel(),
         icon = Icons.Default.Home,
-        backgroundColor = Color(0xFFF1F5F9),
+        backgroundColor = Color(0xFFEDE4D6),
         contentColor = Color.Black
     )
 }
@@ -598,7 +598,7 @@ private fun StatusBadge(
 @Composable
 private fun DetailChip(icon: ImageVector, label: String) {
     Surface(
-        color = Color(0xFFF1F5F9),
+        color = Color(0xFFEDE4D6),
         shape = RoundedCornerShape(12.dp)
     ) {
         Row(
@@ -651,13 +651,13 @@ private fun VerificationBanner(property: Property) {
             "Rejected", Icons.Default.Warning, StatusRejected, StatusRejectedText
         )
         Property.APPROVAL_HIDDEN -> StatusBadgeState(
-            "Hidden", Icons.Default.VisibilityOff, Color(0xFFF1F5F9), Color.Black
+            "Hidden", Icons.Default.VisibilityOff, Color(0xFFEDE4D6), Color.Black
         )
         Property.APPROVAL_ARCHIVED -> StatusBadgeState(
-            "Archived", Icons.Default.Archive, Color(0xFFF1F5F9), Color.Black
+            "Archived", Icons.Default.Archive, Color(0xFFEDE4D6), Color.Black
         )
         else -> StatusBadgeState(
-            property.approvalStatus, Icons.Default.Info, Color(0xFFF1F5F9), Color.Black
+            property.approvalStatus, Icons.Default.Info, Color(0xFFEDE4D6), Color.Black
         )
     }
     val message = when (property.approvalStatus) {

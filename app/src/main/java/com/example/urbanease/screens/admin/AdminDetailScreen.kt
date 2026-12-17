@@ -310,7 +310,7 @@ private fun ApprovalStatusPill(status: String) {
         Property.APPROVAL_PENDING,
         Property.APPROVAL_UNDER_REVIEW,
         Property.APPROVAL_CHANGES_REQUESTED -> StatusPending to StatusPendingText
-        else -> Color(0xFFF1F5F9) to Color.Black
+        else -> Color(0xFFEDE4D6) to Color.Black
     }
     Surface(color = background, shape = RoundedCornerShape(999.dp)) {
         Text(
@@ -432,13 +432,13 @@ private fun AdminModerationPanel(
             ) {
                 ModerationActionButton(
                     label = if (isHidden) "Unhide" else "Hide",
-                    container = Color(0xFFF1F5F9),
+                    container = Color(0xFFEDE4D6),
                     content = Color.Black,
                     onClick = { if (isHidden) onUnhide() else onHide() }
                 )
                 ModerationActionButton(
                     label = "Archive",
-                    container = Color(0xFFF1F5F9),
+                    container = Color(0xFFEDE4D6),
                     content = Color.Black,
                     enabled = !isArchived,
                     onClick = onArchive
@@ -601,7 +601,7 @@ private fun ReviewHistoryCard(history: List<ReviewEntry>) {
                     }
                     Text("by ${entry.actorRole.ifBlank { "system" }}", fontSize = 11.sp, color = TextGrey)
                 }
-                HorizontalDivider(color = Color(0xFFEEEEEE), thickness = 0.5.dp)
+                HorizontalDivider(color = Color(0xFFE2D6C4), thickness = 0.5.dp)
             }
         }
     }
@@ -698,7 +698,7 @@ private fun String.toDisplayLabel(): String {
 @Composable
 fun FeatureChip(icon: ImageVector, label: String) {
     Surface(
-        color = Color(0xFFF1F5F9),
+        color = Color(0xFFEDE4D6),
         shape = RoundedCornerShape(12.dp)
     ) {
         Row(

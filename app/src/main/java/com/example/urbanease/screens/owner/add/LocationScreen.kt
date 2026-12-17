@@ -67,7 +67,7 @@ fun LocationScreen(
                     onClick = { navController.popBackStack() },
                     modifier = Modifier
                         .size(40.dp)
-                        .background(Color(0xFFF7F7F7), CircleShape)
+                        .background(Color(0xFFEDE4D6), CircleShape)
                 ) {
                     Icon(
                         Icons.AutoMirrored.Filled.ArrowBack,
@@ -112,7 +112,7 @@ fun LocationScreen(
                     colors = ButtonDefaults.buttonColors(
                         containerColor = BrandGreen, // Industry Standard Green
                         contentColor = Color.White,
-                        disabledContainerColor = Color(0xFFE0E0E0),
+                        disabledContainerColor = Color(0xFFE2D6C4),
                         disabledContentColor = Color.White.copy(alpha = 0.6f)
                     ),
                     shape = RoundedCornerShape(16.dp)
@@ -156,7 +156,7 @@ fun LocationScreen(
                             .fillMaxWidth()
                             .padding(vertical = 6.dp)
                             .clip(RoundedCornerShape(16.dp))
-                            .background(if (isSelected) Color.Black else Color(0xFFF7F7F7))
+                            .background(if (isSelected) Color.Black else Color(0xFFEDE4D6))
                             .clickable { viewModel.updateField(PropertyField.LOCATION, location) }
                             .padding(20.dp)
                     ) {

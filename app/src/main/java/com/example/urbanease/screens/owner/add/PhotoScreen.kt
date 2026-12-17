@@ -77,7 +77,7 @@ fun PhotoScreen(navController: NavHostController, viewModel: PostAdViewModel) {
                     onClick = { navController.popBackStack() },
                     modifier = Modifier
                         .size(40.dp)
-                        .background(Color(0xFFF7F7F7), CircleShape)
+                        .background(Color(0xFFEDE4D6), CircleShape)
                 ) {
                     Icon(
                         Icons.AutoMirrored.Filled.ArrowBack,
@@ -121,7 +121,7 @@ fun PhotoScreen(navController: NavHostController, viewModel: PostAdViewModel) {
                     colors = ButtonDefaults.buttonColors(
                         containerColor = BrandGreen, // Industry Standard Green
                         contentColor = Color.White,
-                        disabledContainerColor = Color(0xFFE0E0E0),
+                        disabledContainerColor = Color(0xFFE2D6C4),
                         disabledContentColor = Color.White.copy(alpha = 0.6f)
                     ),
                     shape = RoundedCornerShape(16.dp)
@@ -163,7 +163,7 @@ fun PhotoScreen(navController: NavHostController, viewModel: PostAdViewModel) {
                         .fillMaxWidth()
                         .height(200.dp)
                         .clip(RoundedCornerShape(24.dp))
-                        .background(Color(0xFFF7F7F7))
+                        .background(Color(0xFFEDE4D6))
                         .clickable { launcher.launch("image/*") },
                     contentAlignment = Alignment.Center
                 ) {

@@ -56,7 +56,7 @@ fun RentScreen(
                     onClick = { navController.popBackStack() },
                     modifier = Modifier
                         .size(40.dp)
-                        .background(Color(0xFFF7F7F7), CircleShape)
+                        .background(Color(0xFFEDE4D6), CircleShape)
                 ) {
                     Icon(
                         Icons.AutoMirrored.Filled.ArrowBack,

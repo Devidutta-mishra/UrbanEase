@@ -81,7 +81,7 @@ fun RequestDetailScreen(
                     modifier = Modifier
                         .size(120.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFFE0F2F1)),
+                        .background(Color(0xFFDCEBE8)),
                     contentAlignment = Alignment.Center
                 ) {
                     if (detail.user?.avatarUrl?.isNotEmpty() == true) {

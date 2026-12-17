@@ -84,6 +84,7 @@ import com.example.urbanease.model.Property
 import com.example.urbanease.model.MUser
 import com.example.urbanease.navigation.UrbanScreens
 import com.example.urbanease.ui.theme.BrandGreen
+import com.example.urbanease.ui.theme.PrimaryTealDark
 import java.util.Locale
 
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
@@ -187,7 +188,7 @@ fun BachelorHomeScreen(
                             if (searchQuery.isNotEmpty()) "Coming soon !" else "No properties found",
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF2C3E50)
+                            color = Color(0xFF2B2A26)
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
@@ -241,7 +242,7 @@ fun SearchHeader(
                 text = "UrbanEase",
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF1A1D52)
+                color = Color(0xFF134A4D)
             )
         }
         
@@ -256,8 +257,8 @@ fun SearchHeader(
                     .weight(1f)
                     .height(56.dp),
                 shape = RoundedCornerShape(16.dp),
-                color = Color(0xFFF5F6F7),
-                border = BorderStroke(1.dp, Color(0xFFEEEEEE))
+                color = Color(0xFFEDE4D6),
+                border = BorderStroke(1.dp, Color(0xFFE2D6C4))
             ) {
                 Row(
                     modifier = Modifier
@@ -315,8 +316,8 @@ fun SearchHeader(
                         .size(56.dp)
                         .clickable { onFilterClick() },
                     shape = RoundedCornerShape(16.dp),
-                    color = if (hasActiveFilters) Color(0xFF1A1D52) else Color(0xFFF5F6F7),
-                    border = BorderStroke(1.dp, if (hasActiveFilters) Color(0xFF1A1D52) else Color(0xFFEEEEEE))
+                    color = if (hasActiveFilters) Color(0xFF134A4D) else Color(0xFFEDE4D6),
+                    border = BorderStroke(1.dp, if (hasActiveFilters) Color(0xFF134A4D) else Color(0xFFE2D6C4))
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
@@ -446,7 +447,7 @@ fun FilterBottomSheet(
                     colors = SliderDefaults.colors(
                         thumbColor = BrandGreen,
                         activeTrackColor = BrandGreen,
-                        inactiveTrackColor = Color(0xFFEEEEEE)
+                        inactiveTrackColor = Color(0xFFE2D6C4)
                     )
                 )
 
@@ -487,7 +488,7 @@ fun FilterBottomSheet(
                         .height(56.dp),
                     shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF1A1D52),
+                        containerColor = Color(0xFF134A4D),
                         contentColor = Color.White
                     ),
                     elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp)
@@ -519,8 +520,8 @@ fun FilterChip(text: String, isSelected: Boolean, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(24.dp),
-        color = if (isSelected) BrandGreen else Color(0xFFF2F2F2),
-        border = if (isSelected) null else BorderStroke(1.dp, Color(0xFFE0E0E0))
+        color = if (isSelected) BrandGreen else Color(0xFFEDE4D6),
+        border = if (isSelected) null else BorderStroke(1.dp, Color(0xFFE2D6C4))
     ) {
         Box(
             modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
@@ -528,7 +529,7 @@ fun FilterChip(text: String, isSelected: Boolean, onClick: () -> Unit) {
         ) {
             Text(
                 text = text,
-                color = if (isSelected) Color.White else Color(0xFF2C3E50),
+                color = if (isSelected) Color.White else Color(0xFF2B2A26),
                 fontWeight = FontWeight.Medium,
                 fontSize = 14.sp
             )
@@ -551,7 +552,7 @@ fun BachelorPropertyCard(
         shape = RoundedCornerShape(24.dp),
         color = Color.White,
         shadowElevation = 4.dp,
-        border = BorderStroke(1.dp, Color(0xFFEEEEEE))
+        border = BorderStroke(1.dp, Color(0xFFE2D6C4))
     ) {
         Column {
             Box(
@@ -616,7 +617,7 @@ fun BachelorPropertyCard(
                         },
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF2C3E50)
+                        color = Color(0xFF2B2A26)
                     )
                     Text(
                         text = "₹${String.format(Locale.getDefault(), "%,d", ad.rent)}/mo",
@@ -658,9 +659,9 @@ fun BachelorPropertyCard(
 @Composable
 fun InfoBadge(icon: ImageVector, text: String) {
     Surface(
-        color = Color(0xFFF8F9FA),
+        color = Color(0xFFF5EFE6),
         shape = RoundedCornerShape(10.dp),
-        border = BorderStroke(1.dp, Color(0xFFEEEEEE))
+        border = BorderStroke(1.dp, Color(0xFFE2D6C4))
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -677,7 +678,7 @@ fun InfoBadge(icon: ImageVector, text: String) {
                 text = text,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
-                color = Color(0xFF2C3E50)
+                color = Color(0xFF2B2A26)
             )
         }
     }
@@ -695,14 +696,14 @@ fun SavedScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF8F9FA))
+            .background(Color(0xFFF5EFE6))
             .padding(paddingValues)
     ) {
         Text(
             text = "Saved Properties",
             fontSize = 28.sp,
             fontWeight = FontWeight.Bold,
-            color = Color(0xFF1A1D52),
+            color = Color(0xFF134A4D),
             modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 12.dp)
         )
 
@@ -745,14 +746,14 @@ fun ApplicationsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF8F9FA))
+            .background(Color(0xFFF5EFE6))
             .padding(paddingValues)
     ) {
         Text(
             text = "My Enquiries",
             fontSize = 28.sp,
             fontWeight = FontWeight.Bold,
-            color = Color(0xFF1A1D52),
+            color = Color(0xFF134A4D),
             modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 12.dp)
         )
 
@@ -794,7 +795,7 @@ fun BookingItem(booking: BachelorBookingUIModel, onCardClick: () -> Unit) {
         shape = RoundedCornerShape(20.dp),
         color = Color.White,
         shadowElevation = 2.dp,
-        border = BorderStroke(1.dp, Color(0xFFF0F0F0))
+        border = BorderStroke(1.dp, Color(0xFFEDE4D6))
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -807,7 +808,7 @@ fun BookingItem(booking: BachelorBookingUIModel, onCardClick: () -> Unit) {
                         text = booking.property?.title ?: "Loading...",
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF2C3E50)
+                        color = Color(0xFF2B2A26)
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -836,7 +837,7 @@ fun BookingItem(booking: BachelorBookingUIModel, onCardClick: () -> Unit) {
             // Owner Details (Shown directly)
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                color = Color(0xFFF8F9FA),
+                color = Color(0xFFF5EFE6),
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Column(modifier = Modifier.padding(12.dp)) {
@@ -916,7 +917,7 @@ fun DetailRow(icon: ImageVector, label: String, value: String) {
                 text = value,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = Color(0xFF2C3E50)
+                color = Color(0xFF2B2A26)
             )
         }
     }
@@ -933,7 +934,7 @@ fun EmptyState(icon: ImageVector, title: String, description: String) {
                 tint = Color.LightGray
             )
             Spacer(modifier = Modifier.height(24.dp))
-            Text(text = title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color(0xFF2C3E50))
+            Text(text = title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color(0xFF2B2A26))
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = description,
@@ -954,61 +955,48 @@ fun BachelorProfileScreen(navController: NavHostController, paddingValues: Paddi
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF8F9FA))
+            .background(Color(0xFFF5EFE6))
             .padding(paddingValues)
+            .verticalScroll(rememberScrollState())
     ) {
-        // Profile Header
+        // Profile header
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(260.dp)
                 .background(
                     brush = Brush.verticalGradient(
-                        colors = listOf(BrandGreen, BrandGreen.copy(alpha = 0.8f))
+                        colors = listOf(BrandGreen, PrimaryTealDark)
                     )
                 )
+                .padding(top = 32.dp, bottom = 32.dp),
+            contentAlignment = Alignment.Center
         ) {
-            // Logout Icon at top right
-            IconButton(
-                onClick = { showLogoutDialog = true },
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(16.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ExitToApp,
-                    contentDescription = "Logout",
-                    tint = Color.White
-                )
-            }
-
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Box(contentAlignment = Alignment.BottomEnd) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                val avatarUrl = userProfile?.avatarUrl
+                if (!avatarUrl.isNullOrEmpty()) {
                     Image(
-                        painter = if (!userProfile?.avatarUrl.isNullOrEmpty()) rememberAsyncImagePainter(userProfile?.avatarUrl)
-                                 else painterResource(id = R.drawable.houseimage),
+                        painter = rememberAsyncImagePainter(avatarUrl),
                         contentDescription = "Profile Picture",
                         modifier = Modifier
-                            .size(110.dp)
+                            .size(104.dp)
                             .clip(CircleShape)
                             .background(Color.White),
                         contentScale = ContentScale.Crop
                     )
-                    Surface(
-                        modifier = Modifier.size(32.dp),
-                        shape = CircleShape,
-                        color = Color.White,
-                        shadowElevation = 4.dp
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .size(104.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFFF5EFE6)),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            Icons.Default.Settings,
-                            null,
-                            modifier = Modifier.padding(6.dp).size(20.dp),
-                            tint = BrandGreen
+                        Text(
+                            text = (userProfile?.displayName?.trim()?.firstOrNull() ?: 'U')
+                                .uppercaseChar().toString(),
+                            color = BrandGreen,
+                            fontSize = 44.sp,
+                            fontWeight = FontWeight.Bold
                         )
                     }
                 }
@@ -1019,122 +1007,75 @@ fun BachelorProfileScreen(navController: NavHostController, paddingValues: Paddi
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold
                 )
-                Text(
-                    text = userProfile?.role?.replaceFirstChar { it.uppercase() } ?: "Bachelor",
-                    color = Color.White.copy(alpha = 0.8f),
-                    fontSize = 14.sp
-                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = Color.White.copy(alpha = 0.18f)
+                ) {
+                    Text(
+                        text = userProfile?.role?.replaceFirstChar { it.uppercase() } ?: "Bachelor",
+                        color = Color.White,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp)
+                    )
+                }
             }
         }
 
-        // Profile Menu
+        // Details card
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(24.dp)
-                .clip(RoundedCornerShape(24.dp))
+                .padding(horizontal = 20.dp, vertical = 20.dp)
+                .clip(RoundedCornerShape(20.dp))
                 .background(Color.White)
+                .padding(vertical = 4.dp)
         ) {
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { navController.navigate(UrbanScreens.EditProfileScreen.name) },
-                color = Color.White
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Surface(
-                        modifier = Modifier.size(40.dp),
-                        shape = RoundedCornerShape(10.dp),
-                        color = BrandGreen.copy(alpha = 0.12f)
-                    ) {
-                        Icon(
-                            Icons.Default.Settings,
-                            null,
-                            modifier = Modifier.padding(8.dp),
-                            tint = BrandGreen
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(16.dp))
-                    Text(
-                        "Edit Profile",
-                        color = Color(0xFF2C3E50),
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-            }
-            ProfileMenuItem(Icons.Default.Person, "Personal Information", userProfile?.displayName ?: "N/A")
-            ProfileMenuItem(Icons.Default.Email, "Email Address", userProfile?.email ?: "N/A")
-            ProfileMenuItem(Icons.Default.Call, "Phone Number", userProfile?.phoneNumber ?: "N/A")
-            ProfileMenuItem(Icons.Default.Notifications, "Notifications", "On")
-            
-            // Logout option in menu
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { showLogoutDialog = true },
-                color = Color.White
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Surface(
-                        modifier = Modifier.size(40.dp),
-                        shape = RoundedCornerShape(10.dp),
-                        color = Color.Red.copy(alpha = 0.1f)
-                    ) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ExitToApp,
-                            null,
-                            modifier = Modifier.padding(8.dp),
-                            tint = Color.Red
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(16.dp))
-                    Text(
-                        "Logout",
-                        color = Color.Red,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-            }
+            ProfileMenuItem(Icons.Default.Person, "Full name", userProfile?.displayName ?: "N/A")
+            ProfileDivider()
+            ProfileMenuItem(Icons.Default.Email, "Email address", userProfile?.email ?: "N/A")
+            ProfileDivider()
+            ProfileMenuItem(Icons.Default.Call, "Phone number", userProfile?.phoneNumber?.ifBlank { "Not added" } ?: "N/A")
         }
 
-        Spacer(modifier = Modifier.weight(1f))
-
-        // Logout Button
+        // Actions
+        Button(
+            onClick = { navController.navigate(UrbanScreens.EditProfileScreen.name) },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .height(52.dp),
+            shape = RoundedCornerShape(14.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = BrandGreen)
+        ) {
+            Icon(Icons.Default.Settings, null, modifier = Modifier.size(18.dp))
+            Spacer(modifier = Modifier.width(10.dp))
+            Text("Edit profile", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+        }
+        Spacer(modifier = Modifier.height(12.dp))
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(24.dp)
-                .height(56.dp)
-                .clickable {
-                    showLogoutDialog = true
-                },
-            shape = RoundedCornerShape(16.dp),
+                .padding(horizontal = 20.dp)
+                .height(52.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .clickable { showLogoutDialog = true },
+            shape = RoundedCornerShape(14.dp),
             color = Color.White,
-            border = BorderStroke(1.dp, Color.Red.copy(alpha = 0.3f))
+            border = BorderStroke(1.dp, Color(0xFFC62828).copy(alpha = 0.35f))
         ) {
             Row(
                 modifier = Modifier.fillMaxSize(),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.AutoMirrored.Filled.ExitToApp, null, tint = Color.Red)
-                Spacer(modifier = Modifier.width(12.dp))
-                Text("Logout", color = Color.Red, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Icon(Icons.AutoMirrored.Filled.ExitToApp, null, tint = Color(0xFFC62828), modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(10.dp))
+                Text("Log out", color = Color(0xFFC62828), fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
             }
         }
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(24.dp))
     }
 
     if (showLogoutDialog) {
@@ -1170,6 +1111,17 @@ fun BachelorProfileScreen(navController: NavHostController, paddingValues: Paddi
 }
 
 @Composable
+fun ProfileDivider() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 76.dp, end = 20.dp)
+            .height(1.dp)
+            .background(Color(0xFFE2D6C4))
+    )
+}
+
+@Composable
 fun ProfileMenuItem(icon: ImageVector, title: String, value: String) {
     Row(
         modifier = Modifier
@@ -1180,7 +1132,7 @@ fun ProfileMenuItem(icon: ImageVector, title: String, value: String) {
         Surface(
             modifier = Modifier.size(40.dp),
             shape = RoundedCornerShape(10.dp),
-            color = Color(0xFFF8F9FA)
+            color = Color(0xFFF5EFE6)
         ) {
             Icon(
                 icon,
@@ -1190,9 +1142,9 @@ fun ProfileMenuItem(icon: ImageVector, title: String, value: String) {
             )
         }
         Spacer(modifier = Modifier.width(16.dp))
-        Column {
-            Text(title, color = Color.Gray, fontSize = 12.sp)
-            Text(value, color = Color(0xFF2C3E50), fontSize = 15.sp, fontWeight = FontWeight.Medium)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, color = Color(0xFF6E675C), fontSize = 12.sp)
+            Text(value, color = Color(0xFF2B2A26), fontSize = 15.sp, fontWeight = FontWeight.Medium)
         }
     }
 }
@@ -1202,10 +1154,10 @@ fun BottomNavigationBar(selectedTab: Int, onTabSelected: (Int) -> Unit) {
     NavigationBar(
         modifier = Modifier.navigationBarsPadding(),
         containerColor = Color.White,
-        tonalElevation = 12.dp
+        tonalElevation = 0.dp
     ) {
         val selectedColor = BrandGreen
-        val unselectedColor = Color.LightGray
+        val unselectedColor = Color(0xFF8B8478)
 
         val items = listOf(
             Triple("Home", Icons.Default.Home, 0),

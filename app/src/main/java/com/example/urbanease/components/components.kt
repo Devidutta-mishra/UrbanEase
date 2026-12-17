@@ -253,7 +253,7 @@ fun OwnerAppbar(
                     Icon(
                         imageVector = Icons.Default.Notifications,
                         contentDescription = "Notifications",
-                        tint = Color(0xFF42474E)
+                        tint = Color(0xFF6E675C)
                     )
                 }
                 IconButton(onClick = {
@@ -265,7 +265,7 @@ fun OwnerAppbar(
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ExitToApp,
                         contentDescription = "Logout",
-                        tint = Color(0xFF42474E)
+                        tint = Color(0xFF6E675C)
                     )
                 }
             }
@@ -306,12 +306,12 @@ fun OwnerBottomNavigationBar(
                 Icon(
                     imageVector = Icons.Default.Home,
                     contentDescription = "Home",
-                    tint = if (currentScreen == "Home") Color(0xFF006494) else Color(0xFF42474E)
+                    tint = if (currentScreen == "Home") Color(0xFF1D6A6E) else Color(0xFF6E675C)
                 )
                 Text(
                     text = "Home",
                     fontSize = 12.sp,
-                    color = if (currentScreen == "Home") Color(0xFF006494) else Color(0xFF42474E)
+                    color = if (currentScreen == "Home") Color(0xFF1D6A6E) else Color(0xFF6E675C)
                 )
             }
 
@@ -341,19 +341,19 @@ fun OwnerBottomNavigationBar(
                 Icon(
                     imageVector = Icons.Default.Settings,
                     contentDescription = "Settings",
-                    tint = if (currentScreen == "Settings") Color(0xFF006494) else Color(0xFF42474E)
+                    tint = if (currentScreen == "Settings") Color(0xFF1D6A6E) else Color(0xFF6E675C)
                 )
                 Text(
                     text = "Settings",
                     fontSize = 12.sp,
-                    color = if (currentScreen == "Settings") Color(0xFF006494) else Color(0xFF42474E)
+                    color = if (currentScreen == "Settings") Color(0xFF1D6A6E) else Color(0xFF6E675C)
                 )
             }
         }
         Text(
             text = "Add Property",
             fontSize = 12.sp,
-            color = Color(0xFF42474E),
+            color = Color(0xFF6E675C),
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = 8.dp)

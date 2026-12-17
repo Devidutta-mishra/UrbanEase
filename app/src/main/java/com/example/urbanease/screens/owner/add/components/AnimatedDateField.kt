@@ -75,7 +75,7 @@ fun AnimatedDateField(
                     .fillMaxWidth()
                     .clickable { showPicker = true },
                 shape = RoundedCornerShape(12.dp),
-                color = Color(0xFFF7F7F7)
+                color = Color(0xFFEDE4D6)
             ) {
                 Row(
                     modifier = Modifier

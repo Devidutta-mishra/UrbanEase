@@ -86,9 +86,9 @@ fun AnimatedDropdownField(
                         fontWeight = FontWeight.Medium
                     ),
                     colors = TextFieldDefaults.colors(
-                        focusedContainerColor = Color(0xFFF3F0F0),
-                        unfocusedContainerColor = Color(0xFFF7F7F7),
-                        disabledContainerColor = Color(0xFFF7F7F7),
+                        focusedContainerColor = Color(0xFFEDE4D6),
+                        unfocusedContainerColor = Color(0xFFEDE4D6),
+                        disabledContainerColor = Color(0xFFEDE4D6),
                         focusedIndicatorColor = Color.Transparent,
                         unfocusedIndicatorColor = Color.Transparent,
                         focusedTextColor = Color.Black,

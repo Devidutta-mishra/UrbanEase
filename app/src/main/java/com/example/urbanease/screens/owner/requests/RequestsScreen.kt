@@ -61,7 +61,7 @@ fun RequestsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .background(Color(0xFFF8F9FA))
+                .background(Color(0xFFF5EFE6))
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -136,7 +136,7 @@ private fun EmptyBookingsState() {
             Box(
                 modifier = Modifier
                     .size(120.dp)
-                    .background(Color(0xFFE8F5E9), CircleShape),
+                    .background(Color(0xFFDCEBE8), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -168,7 +168,7 @@ private fun BookingSummaryCard(bookingCount: Int) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        color = Color(0xFF0D4660),
+        color = Color(0xFF134A4D),
         shadowElevation = 4.dp
     ) {
         Row(
@@ -260,19 +260,19 @@ private fun BookingRequestCard(
                         text = user?.displayName?.ifBlank { "Unknown Bachelor" } ?: "Unknown Bachelor",
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 20.sp,
-                        color = Color(0xFF111827)
+                        color = Color(0xFF2B2A26)
                     )
                     Text(
                         text = user?.role?.ifBlank { "Bachelor" } ?: "Bachelor",
-                        color = Color(0xFF6B7280),
+                        color = Color(0xFF6E675C),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium
                     )
                 }
                 StatusPill(
                     label = "Enquiry",
-                    containerColor = Color(0xFFE7F2F5),
-                    textColor = Color(0xFF0C7B91)
+                    containerColor = Color(0xFFDCEBE8),
+                    textColor = Color(0xFF1D6A6E)
                 )
             }
 
@@ -281,7 +281,7 @@ private fun BookingRequestCard(
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
-                color = Color(0xFFF5F8FA)
+                color = Color(0xFFF5EFE6)
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     InfoRow(
@@ -343,7 +343,7 @@ private fun BookingAvatar(name: String?) {
     Box(
         modifier = Modifier
             .size(66.dp)
-            .background(Color(0xFFE0F2F1), CircleShape),
+            .background(Color(0xFFDCEBE8), CircleShape),
         contentAlignment = Alignment.Center
     ) {
         val initials = name
@@ -389,13 +389,13 @@ private fun InfoRow(
         Surface(
             modifier = Modifier.size(34.dp),
             shape = RoundedCornerShape(11.dp),
-            color = Color(0xFFEAF4F6)
+            color = Color(0xFFDCEBE8)
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = Color(0xFF0C7B91),
+                    tint = Color(0xFF1D6A6E),
                     modifier = Modifier.size(17.dp)
                 )
             }
@@ -404,13 +404,13 @@ private fun InfoRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = label,
-                color = Color(0xFF6B7280),
+                color = Color(0xFF6E675C),
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold
             )
             Text(
                 text = value,
-                color = Color(0xFF111827),
+                color = Color(0xFF2B2A26),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium
             )
