@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { setSuspended, useLive, useProfiles, watchAllProperties, watchMyRequests, watchUsers } from '../lib/data'
+import { setSuspended, useLive, useProfiles, watchAllProperties, watchMyUnlocks, watchUsers } from '../lib/data'
 import Moderation from '../components/Moderation'
 import { date, rupees } from '../lib/format'
-import { ROLE_LABEL, type Enquiry, type Profile, type Property } from '../lib/types'
+import { ROLE_LABEL, type Profile, type Unlock, type Property } from '../lib/types'
 import { Badge, Contact, Empty, PageHead, Spinner, useAction } from '../components/ui'
 
 const TABS = [
@@ -27,18 +27,16 @@ function ListingRow({ p, owner }: { p: Property; owner: Profile | null | undefin
 
 function UserDetail({ u }: { u: Profile }) {
   const all = useLive(watchAllProperties, [], [] as Property[])
-  const reqs = useLive(watchMyRequests(u.uid), [u.uid], [] as Enquiry[])
-  const byId = new Map(all.data.map((p) => [p.propertyId, p]))
-  const owned = all.data.filter((p) => p.ownerId === u.uid)
+  const reqs = useLive(watchMyUnlocks(u.uid), [u.uid], [] as Unlock[])
   const isOwner = u.role === 'owner'
-  const rows = isOwner ? owned.map((p) => ({ id: p.propertyId, title: p.title, note: p.location, status: p.approvalStatus }))
-    : reqs.data.map((r) => ({ id: r.propertyId, title: byId.get(r.propertyId)?.title ?? 'Deleted listing', note: date(r.appliedAt), status: r.status }))
+  const rows = isOwner ? all.data.filter((p) => p.ownerId === u.uid).map((p) => ({ id: p.propertyId, title: p.title, note: p.location, status: p.approvalStatus }))
+    : reqs.data.map((r) => ({ id: r.propertyId, title: r.property.title, note: date(r.paidAt), status: 'Paid' }))
   return (
     <div className="mod">
-      <strong>{isOwner ? 'Listings' : 'Requests'} ({rows.length})</strong>
+      <strong>{isOwner ? 'Listings' : 'Paid properties'} ({rows.length})</strong>
       {all.loading || reqs.loading ? <p className="muted small">Loading…</p> : rows.length ? (
         <ul className="mini-list">{rows.map((r, i) => (
-          <li key={r.id + i}><Link to={`/homes/${r.id}`}>{r.title || 'Untitled'}</Link><small>{r.note}</small><Badge status={r.status} kind={isOwner ? 'approval' : 'enquiry'} /></li>
+          <li key={r.id + i}><Link to={`/homes/${r.id}`}>{r.title || 'Untitled'}</Link><small>{r.note}</small><Badge status={r.status} kind={isOwner ? 'approval' : 'plain'} /></li>
         ))}</ul>
       ) : <p className="muted small">Nothing yet.</p>}
     </div>

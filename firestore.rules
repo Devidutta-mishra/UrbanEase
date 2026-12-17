@@ -46,6 +46,46 @@ service cloud.firestore {
       return exists(/databases/$(database)/documents/requests/$(propertyId + '_' + request.auth.uid));
     }
 
+    function hasUnlocked(propertyId) {
+      return exists(/databases/$(database)/documents/unlocks/$(propertyId + '_' + request.auth.uid));
+    }
+
+    // ---- Tenant details (website) --------------------------------------
+    match /tenantProfiles/{userId} {
+      allow read: if signedInAs(userId);
+      allow create, update: if signedInAs(userId) && notSuspended();
+    }
+
+    // ---- Owner contact per listing (shown after unlocking) -------------
+    match /listingContacts/{propertyId} {
+      allow read: if isSignedIn() && (
+        (resource != null && resource.data.ownerId == request.auth.uid) || hasUnlocked(propertyId)
+      );
+      allow create, update: if isActive('owner')
+        && request.resource.data.ownerId == request.auth.uid
+        && property(propertyId).ownerId == request.auth.uid;
+    }
+
+    // ---- Unlocks: a tenant has paid for one listing --------------------
+    // Prototype: payment is not verified. A live version must create these
+    // from a server after confirming the payment.
+    match /unlocks/{unlockId} {
+      allow get: if isSignedIn() && (
+        resource == null
+          ? unlockId.matches('.*_' + request.auth.uid)
+          : (resource.data.tenantId == request.auth.uid || resource.data.ownerId == request.auth.uid)
+      );
+      allow list: if isSignedIn() && (
+        resource.data.tenantId == request.auth.uid || resource.data.ownerId == request.auth.uid
+      );
+      allow create: if isActive('bachelor')
+        && request.resource.data.tenantId == request.auth.uid
+        && unlockId == request.resource.data.propertyId + '_' + request.auth.uid
+        && bookable(request.resource.data.propertyId)
+        && request.resource.data.ownerId == property(request.resource.data.propertyId).ownerId
+        && exists(/databases/$(database)/documents/tenantProfiles/$(request.auth.uid));
+    }
+
     // ---- Users ----------------------------------------------------------
     match /users/{userId} {
       allow read: if isSignedIn();
@@ -88,7 +128,7 @@ service cloud.firestore {
           'propertyType', 'balcony', 'totalFloors', 'parking', 'preferredTenant', 'leaseDuration',
           'availableFrom', 'securityDeposit', 'maintenanceCharges', 'electricityIncluded', 'waterIncluded',
           'petFriendly', 'smokingAllowed', 'liftAvailable', 'gatedSociety', 'powerBackup',
-          'wifiAvailable', 'kitchenAvailable', 'imageUrls']);
+          'wifiAvailable', 'kitchenAvailable', 'imageUrls', 'maxOccupants']);
       }
 
       allow update: if isActive('owner')
@@ -173,7 +213,7 @@ service cloud.firestore {
         && request.resource.data.rating is int
         && request.resource.data.rating >= 1
         && request.resource.data.rating <= 5
-        && hasEnquired(request.resource.data.propertyId);
+        && (hasEnquired(request.resource.data.propertyId) || hasUnlocked(request.resource.data.propertyId));
 
       allow delete: if isSignedIn() && resource.data.reviewerId == request.auth.uid;
     }

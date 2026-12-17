@@ -12,10 +12,14 @@ const Signup = lazy(() => import('./pages/Auth').then((m) => ({ default: m.Signu
 const Reset = lazy(() => import('./pages/Auth').then((m) => ({ default: m.Reset })))
 const Account = lazy(() => import('./pages/Account'))
 const Saved = lazy(() => import('./pages/Tenant').then((m) => ({ default: m.Saved })))
-const MyRequests = lazy(() => import('./pages/Tenant').then((m) => ({ default: m.MyRequests })))
+const MyHomes = lazy(() => import('./pages/Tenant').then((m) => ({ default: m.MyHomes })))
+const Pay = lazy(() => import('./pages/Pay').then((m) => ({ default: m.Pay })))
+const Unlocked = lazy(() => import('./pages/Pay').then((m) => ({ default: m.Unlocked })))
+const Services = lazy(() => import('./pages/Services'))
+const TenantDetails = lazy(() => import('./pages/TenantDetails'))
 const Dashboard = lazy(() => import('./pages/owner/Dashboard'))
 const ListingForm = lazy(() => import('./pages/owner/ListingForm'))
-const OwnerRequests = lazy(() => import('./pages/owner/Requests'))
+const Tenants = lazy(() => import('./pages/owner/Tenants'))
 const Approvals = lazy(() => import('./pages/Admin').then((m) => ({ default: m.Approvals })))
 const Users = lazy(() => import('./pages/Admin').then((m) => ({ default: m.Users })))
 import type { Role } from './lib/types'
@@ -46,8 +50,8 @@ function GuestOnly({ children }: { children: ReactNode }) {
 }
 
 const TITLES: Record<string, string> = {
-  '/homes': 'Browse properties', '/login': 'Log in', '/signup': 'Create account', '/reset': 'Reset password', '/account': 'Your profile',
-  '/saved': 'Saved properties', '/requests': 'My requests', '/owner': 'My listings', '/owner/new': 'Add a listing', '/owner/requests': 'Requests',
+  '/homes': 'Browse properties', '/tiffin': 'Tiffin services', '/laundry': 'Laundry services', '/login': 'Log in', '/signup': 'Create account', '/reset': 'Reset password', '/account': 'Your profile',
+  '/saved': 'Saved properties', '/my-homes': 'My homes', '/tenant-details': 'Tenant details', '/owner': 'My listings', '/owner/new': 'Add a listing', '/owner/tenants': 'Interested tenants',
   '/admin': 'Approvals', '/admin/users': 'Users',
 }
 
@@ -77,17 +81,22 @@ function Routing() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/homes" element={<Browse />} />
+          <Route path="/tiffin" element={<Services key="tiffin" kind="tiffin" />} />
+          <Route path="/laundry" element={<Services key="laundry" kind="laundry" />} />
           <Route path="/homes/:id" element={<PropertyPage />} />
           <Route path="/login" element={<GuestOnly><Login /></GuestOnly>} />
           <Route path="/signup" element={<GuestOnly><Signup /></GuestOnly>} />
           <Route path="/reset" element={<Reset />} />
           <Route path="/account" element={<Guard><Account /></Guard>} />
           <Route path="/saved" element={<Guard role="bachelor"><Saved /></Guard>} />
-          <Route path="/requests" element={<Guard role="bachelor"><MyRequests /></Guard>} />
+          <Route path="/my-homes" element={<Guard role="bachelor"><MyHomes /></Guard>} />
+          <Route path="/tenant-details" element={<Guard role="bachelor"><TenantDetails /></Guard>} />
+          <Route path="/pay/:id" element={<Guard role="bachelor"><Pay /></Guard>} />
+          <Route path="/unlocked/:id" element={<Guard role="bachelor"><Unlocked /></Guard>} />
           <Route path="/owner" element={<Guard role="owner"><Dashboard /></Guard>} />
           <Route path="/owner/new" element={<Guard role="owner"><ListingForm /></Guard>} />
           <Route path="/owner/edit/:id" element={<Guard role="owner"><ListingForm /></Guard>} />
-          <Route path="/owner/requests" element={<Guard role="owner"><OwnerRequests /></Guard>} />
+          <Route path="/owner/tenants" element={<Guard role="owner"><Tenants /></Guard>} />
           <Route path="/admin" element={<Guard role="admin"><Approvals /></Guard>} />
           <Route path="/admin/users" element={<Guard role="admin"><Users /></Guard>} />
           <Route path="*" element={<div className="page"><Empty title="Page not found" text="The page you are looking for does not exist." /></div>} />

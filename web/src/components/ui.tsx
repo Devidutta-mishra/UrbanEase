@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import Icon from './Icon'
-import { APPROVAL_LABEL, ENQUIRY_LABEL, type EnquiryStatus } from '../lib/types'
+import { APPROVAL_LABEL } from '../lib/types'
 import { errorText, initials } from '../lib/format'
 
 export const Spinner = ({ label = 'Loading' }: { label?: string }) => (
@@ -23,8 +23,8 @@ const TONE: Record<string, string> = {
   pending: 'wait', under_review: 'wait', draft: 'wait', changes_requested: 'warn',
   rejected: 'bad', cancelled: 'muted', hidden: 'muted', archived: 'muted', rented: 'muted', sold: 'muted',
 }
-export function Badge({ status, kind = 'approval' }: { status: string; kind?: 'approval' | 'enquiry' | 'plain' }) {
-  const label = kind === 'approval' ? APPROVAL_LABEL[status] : kind === 'enquiry' ? ENQUIRY_LABEL[status as EnquiryStatus] : status
+export function Badge({ status, kind = 'approval' }: { status: string; kind?: 'approval' | 'plain' }) {
+  const label = kind === 'approval' ? APPROVAL_LABEL[status] : status
   return <span className={`badge ${TONE[status] ?? 'muted'}`}>{label ?? status}</span>
 }
 

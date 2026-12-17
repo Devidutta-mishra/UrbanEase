@@ -3,9 +3,9 @@ import Icon from './Icon'
 
 const QA = [
   ['How are listings verified?', 'Every new listing, and every change to a published listing, is reviewed by our team. Incomplete or misleading listings are returned to the owner or declined.'],
-  ['Are there any charges?', 'Browsing, requesting and listing properties are free of charge. As you deal with owners directly, no brokerage applies.'],
-  ['When will I receive the owner’s contact details?', 'The owner’s phone number and email are shared with you as soon as you submit a request.'],
-  ['Can I cancel a request?', 'Yes. You may cancel a request from your account and submit a new one later if the property is still available.'],
+  ['Are there any charges?', 'Browsing and listing are free. Tenants pay ₹49 once per property to see the owner’s contact details. There is no brokerage.'],
+  ['When will I receive the owner’s contact details?', 'Immediately after you pay ₹49 for that property. It stays in My homes permanently.'],
+  ['What do owners see about me?', 'Your name, phone number and the details of everyone who will stay, only after you pay for their property.'],
   ['How do I list my property?', 'Create an owner account, add the property details and photographs, and submit the listing. It is published once approved by our team.'],
 ]
 

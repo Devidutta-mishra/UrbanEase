@@ -72,7 +72,7 @@ export default function Hero() {
 
         <ul className="trust">
           <li><Icon name="check" size={16} /> Reviewed before publication</li>
-          <li><Icon name="check" size={16} /> Direct contact with owners</li>
+          <li><Icon name="check" size={16} /> Owner contact for ₹49</li>
           <li><Icon name="check" size={16} /> No brokerage charges</li>
         </ul>
       </div>

@@ -1,8 +1,8 @@
 import { Link } from 'react-router'
 import { useAuth } from '../../lib/auth'
-import { deleteListing, setAvailability, submitForReview, useLive, watchOwnerProperties, watchOwnerRequests } from '../../lib/data'
+import { deleteListing, setAvailability, submitForReview, useLive, watchOwnerProperties, watchOwnerUnlocks } from '../../lib/data'
 import { date, rupees } from '../../lib/format'
-import { OWNER_EDITABLE, type Enquiry, type Property } from '../../lib/types'
+import { OWNER_EDITABLE, type Property, type Unlock } from '../../lib/types'
 import { Badge, Empty, PageHead, Spinner, useAction } from '../../components/ui'
 import Icon from '../../components/Icon'
 
@@ -20,22 +20,22 @@ export default function Dashboard() {
   const { user, profile } = useAuth()
   const { busy, run } = useAction()
   const props = useLive(watchOwnerProperties(user!.uid), [user!.uid], [] as Property[])
-  const reqs = useLive(watchOwnerRequests(user!.uid), [user!.uid], [] as Enquiry[])
+  const reqs = useLive(watchOwnerUnlocks(user!.uid), [user!.uid], [] as Unlock[])
   const list = props.data
   const stats = [
     ['Total listings', list.length], ['Live', list.filter((p) => p.approvalStatus === 'approved').length],
     ['Under review', list.filter((p) => ['pending', 'under_review'].includes(p.approvalStatus)).length],
-    ['New requests', reqs.data.filter((r) => r.status === 'pending').length],
+    ['Interested tenants', reqs.data.length],
   ] as const
 
   return (
     <div className="page">
-      <PageHead title={`Welcome, ${profile?.displayName.split(' ')[0] || 'Owner'}`} text="Manage your listings and the requests you receive."
+      <PageHead title={`Welcome, ${profile?.displayName.split(' ')[0] || 'Owner'}`} text="Manage your listings and see who is interested."
         action={<Link className="btn" to="/owner/new"><Icon name="plus" size={16} /> Add a listing</Link>} />
       <div className="stats">
         {stats.map(([k, v]) => <div className="stat" key={k}><span>{k}</span><strong>{v}</strong></div>)}
       </div>
-      {stats[3][1] > 0 && <Link to="/owner/requests" className="note link-note">You have {stats[3][1]} new request{stats[3][1] > 1 ? 's' : ''} awaiting a reply. <Icon name="arrow" size={14} /></Link>}
+      {stats[3][1] > 0 && <Link to="/owner/tenants" className="note link-note">{stats[3][1]} tenant{stats[3][1] > 1 ? 's have' : ' has'} viewed your contact details. <Icon name="arrow" size={14} /></Link>}
 
       <h2 className="sub">Your listings</h2>
       {props.loading ? <Spinner /> : list.length ? (
@@ -66,7 +66,7 @@ export default function Dashboard() {
                 )}
                 {OWNER_EDITABLE.includes(p.approvalStatus) && <Link className="btn secondary small" to={`/owner/edit/${p.propertyId}`}><Icon name="edit" size={15} /> Edit</Link>}
                 <button className="btn danger small" disabled={busy === `d${p.propertyId}`}
-                  onClick={() => confirm(`Delete “${p.title}”? This also removes its requests and cannot be undone.`) && run(`d${p.propertyId}`, () => deleteListing(p, user!.uid), 'Listing deleted.')}>
+                  onClick={() => confirm(`Delete “${p.title}”? Tenants who already paid keep their record. This cannot be undone.`) && run(`d${p.propertyId}`, () => deleteListing(p, user!.uid), 'Listing deleted.')}>
                   <Icon name="trash" size={15} /> Delete
                 </button>
               </div>

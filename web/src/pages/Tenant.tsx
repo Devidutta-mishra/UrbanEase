@@ -1,10 +1,11 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../lib/auth'
-import { canMove, moveRequest, setFavorite, useLive, useProfiles, watchAllProperties, watchFavorites, watchMyRequests } from '../lib/data'
+import { getContact, setFavorite, useLive, watchAllProperties, watchFavorites, watchMyUnlocks } from '../lib/data'
 import { date, rupees } from '../lib/format'
-import { isLive, type Enquiry, type Property } from '../lib/types'
+import { isLive, type Contact, type Property, type Unlock } from '../lib/types'
 import PropertyCard from '../components/PropertyCard'
-import { Badge, Contact, Empty, PageHead, Spinner, useAction } from '../components/ui'
+import { Badge, Contact as ContactCard, Empty, PageHead, Spinner, useAction } from '../components/ui'
 
 export function Saved() {
   const { user } = useAuth()
@@ -29,44 +30,31 @@ export function Saved() {
   )
 }
 
-export function MyRequests() {
-  const { user } = useAuth()
-  const { busy, run } = useAction()
-  const reqs = useLive(watchMyRequests(user!.uid), [user!.uid], [] as Enquiry[])
-  const all = useLive(watchAllProperties, [], [] as Property[])
-  const byId = new Map(all.data.map((p) => [p.propertyId, p]))
-  const owners = useProfiles(reqs.data.map((r) => r.ownerId))
-  const rows = reqs.data.filter((r, i, a) => a.findIndex((x) => x.propertyId === r.propertyId) === i)
+function PaidRow({ u }: { u: Unlock }) {
+  const [owner, setOwner] = useState<Contact>()
+  useEffect(() => { getContact(u.propertyId, u.ownerId).then(setOwner) }, [u.unlockId])
+  return (
+    <article className="row">
+      <Link to={`/homes/${u.propertyId}`} className="row-thumb">{u.property.image ? <img src={u.property.image} alt="" /> : null}</Link>
+      <div className="row-main">
+        <Link to={`/homes/${u.propertyId}`}><h3>{u.property.title}</h3></Link>
+        <p className="muted">{u.property.location} · {rupees(u.property.rent)} / month</p>
+        <p className="muted small">Paid {rupees(u.amount)} on {date(u.paidAt)}</p>
+      </div>
+      <div className="row-contact"><ContactCard name={owner?.name ?? '…'} phone={owner?.phone} /></div>
+      <div className="row-actions"><Badge kind="plain" status="Unlocked" /><Link className="btn secondary small" to={`/unlocked/${u.propertyId}`}>View details</Link></div>
+    </article>
+  )
+}
 
+export function MyHomes() {
+  const { user } = useAuth()
+  const list = useLive(watchMyUnlocks(user!.uid), [user!.uid], [] as Unlock[])
   return (
     <div className="page">
-      <PageHead title="My requests" text="Track the properties you have requested and contact owners directly." />
-      {reqs.loading ? <Spinner /> : rows.length ? (
-        <div className="rows">
-          {rows.map((r) => {
-            const p = byId.get(r.propertyId)
-            const o = owners[r.ownerId]
-            return (
-              <article className="row" key={r.requestId}>
-                <Link to={`/homes/${r.propertyId}`} className="row-thumb">{p?.imageUrls[0] ? <img src={p.imageUrls[0]} alt="" /> : null}</Link>
-                <div className="row-main">
-                  <Link to={`/homes/${r.propertyId}`}><h3>{p?.title ?? 'Property no longer listed'}</h3></Link>
-                  <p className="muted">{p ? `${p.location} · ${rupees(p.rent)} / month` : ''}</p>
-                  <p className="muted small">Requested on {date(r.appliedAt)}</p>
-                </div>
-                <div className="row-contact"><Contact name={o?.displayName ?? '…'} phone={o?.phoneNumber} email={o?.email} avatar={o?.avatarUrl} /></div>
-                <div className="row-actions">
-                  <Badge status={r.status} kind="enquiry" />
-                  {canMove('bachelor', r.status, 'cancelled') && (
-                    <button className="btn secondary small" disabled={busy === r.requestId}
-                      onClick={() => confirm('Cancel this request?') && run(r.requestId, () => moveRequest(r, 'bachelor', 'cancelled'), 'Your request has been cancelled.')}>Cancel</button>
-                  )}
-                </div>
-              </article>
-            )
-          })}
-        </div>
-      ) : <Empty title="You have not requested any properties yet" text="Open a property and select “Request this property” to contact its owner." action={<Link className="btn" to="/homes">Browse properties</Link>} />}
+      <PageHead title="My homes" text="Properties you have paid to view, with their owners’ contact details." action={<Link className="btn secondary" to="/tenant-details">My tenant details</Link>} />
+      {list.loading ? <Spinner /> : list.data.length ? <div className="rows">{list.data.map((u) => <PaidRow key={u.unlockId} u={u} />)}</div>
+        : <Empty title="No owner details unlocked yet" text="Open a property you like and pay ₹49 to see the owner’s name and number." action={<Link className="btn" to="/homes">Browse properties</Link>} />}
     </div>
   )
 }

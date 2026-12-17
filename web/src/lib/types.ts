@@ -18,17 +18,32 @@ export interface Property {
   liftAvailable: boolean; gatedSociety: boolean; powerBackup: boolean; wifiAvailable: boolean; kitchenAvailable: boolean
   imageUrls: string[]; approvalStatus: string; propertyStatus: string; createdAt: number; submittedAt: number
   adminComment: string; requestedChangeFields: string[]; previousApprovalStatus: string; reviewHistory: ReviewEntry[]
+  maxOccupants: number
 }
 
 export type ListingInput = Omit<Property, 'propertyId' | 'ownerId' | 'imageUrls' | 'approvalStatus' | 'propertyStatus' |
   'createdAt' | 'submittedAt' | 'adminComment' | 'requestedChangeFields' | 'previousApprovalStatus' | 'reviewHistory'>
 
-export interface Enquiry {
-  requestId: string; propertyId: string; bachelorId: string; ownerId: string
-  status: EnquiryStatus; appliedAt: number; updatedAt?: number
+export const UNLOCK_FEE = 49
+
+export interface Person { name: string; type: 'Student' | 'Bachelor' | ''; age: number; aadhaarLast4: string; aadhaarPhoto: boolean }
+
+export interface TenantDetails extends Omit<Person, 'name'> {
+  uid: string; college: string; company: string; hometown: string; emergencyPhone: string; about: string
+  /** Everyone else who will live in the house. */
+  companions: Person[]
 }
-export type EnquiryStatus = 'pending' | 'confirmed' | 'rejected' | 'cancelled' | 'completed'
-export const ACTIVE_ENQUIRY: EnquiryStatus[] = ['pending', 'confirmed', 'completed']
+
+export interface Unlock {
+  unlockId: string; propertyId: string; ownerId: string; tenantId: string; amount: number; paymentStatus: 'demo'; paidAt: number
+  tenant: TenantDetails & { name: string; phone: string; email: string }
+  property: { title: string; location: string; rent: number; image: string }
+}
+
+export interface Contact { name: string; phone: string }
+
+export const isComplete = (d: TenantDetails | null) => !!d && !!d.type && d.age >= 16 && d.aadhaarLast4.length === 4 && d.aadhaarPhoto
+  && d.companions.every((c) => c.name && c.type && c.age > 0 && c.aadhaarLast4.length === 4 && c.aadhaarPhoto)
 
 export interface Review {
   reviewId: string; propertyId: string; ownerId: string; reviewerId: string
@@ -43,9 +58,6 @@ export const OWNER_EDITABLE = ['approved', 'changes_requested', 'rejected', 'dra
 export const APPROVAL_LABEL: Record<string, string> = {
   draft: 'Draft', pending: 'Under review', under_review: 'Under review', changes_requested: 'Changes requested',
   approved: 'Live', rejected: 'Rejected', hidden: 'Hidden', archived: 'Archived',
-}
-export const ENQUIRY_LABEL: Record<EnquiryStatus, string> = {
-  pending: 'Awaiting reply', confirmed: 'Accepted', rejected: 'Declined', cancelled: 'Cancelled', completed: 'Completed',
 }
 export const ROLE_LABEL: Record<string, string> = { owner: 'Owner', bachelor: 'Tenant', admin: 'Administrator' }
 
@@ -73,7 +85,7 @@ export const BLANK_PROPERTY: Property = {
   electricityIncluded: false, waterIncluded: false, petFriendly: false, smokingAllowed: false, liftAvailable: false,
   gatedSociety: false, powerBackup: false, wifiAvailable: false, kitchenAvailable: false,
   imageUrls: [], approvalStatus: 'pending', propertyStatus: 'available', createdAt: 0, submittedAt: 0,
-  adminComment: '', requestedChangeFields: [], previousApprovalStatus: '', reviewHistory: [],
+  adminComment: '', requestedChangeFields: [], previousApprovalStatus: '', reviewHistory: [], maxOccupants: 0,
 }
 
 export const isLive = (p: Property) => p.approvalStatus === 'approved' && p.propertyStatus === 'available'

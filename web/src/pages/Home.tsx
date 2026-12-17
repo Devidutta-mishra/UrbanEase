@@ -21,6 +21,17 @@ export default function Home() {
       <Hero />
       <Why />
       <Homes />
+      <section className="section everyday" id="services">
+        <div className="section-head"><div><p className="kicker">Beyond the home</p><h2>Everyday services near you</h2></div></div>
+        <div className="service-links">
+          {([['/tiffin', '/photos/tiffin-1.jpg', 'Tiffin services', 'Monthly meal plans from home kitchens and messes.'], ['/laundry', '/photos/laundry-1.jpg', 'Laundry services', 'Pickup and delivery, by the kilo or by the month.']] as const).map(([to, img, title, text]) => (
+            <Link key={to} to={to} className="service-link">
+              <img src={img} alt="" loading="lazy" />
+              <div><h3>{title}</h3><p>{text}</p><span>Explore <Icon name="arrow" size={16} /></span></div>
+            </Link>
+          ))}
+        </div>
+      </section>
       <Steps />
       <Owners />
       <Faq />

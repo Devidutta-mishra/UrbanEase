@@ -25,7 +25,7 @@ export default function Owners() {
         <ul>
           <li><Icon name="check" /> Add property details and photographs in minutes</li>
           <li><Icon name="check" /> Our team reviews the listing before it is published</li>
-          <li><Icon name="check" /> View every request and contact tenants directly</li>
+          <li><Icon name="check" /> See who is interested, with their details</li>
           <li><Icon name="check" /> Update availability once the property is rented</li>
         </ul>
         <button className="btn" onClick={listProperty}>List your property <Icon name="arrow" /></button>

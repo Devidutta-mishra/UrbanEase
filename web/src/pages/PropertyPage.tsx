@@ -1,12 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useAuth } from '../lib/auth'
-import {
-  canMove, moveRequest, saveReview, sendRequest, setFavorite, useLive, useProfiles,
-  watchFavorites, watchMyRequestFor, watchProperty, watchReviews,
-} from '../lib/data'
+import { getContact, saveReview, setFavorite, useLive, watchFavorites, watchProperty, watchReviews, watchUnlock } from '../lib/data'
 import { date, rupees } from '../lib/format'
-import { ACTIVE_ENQUIRY, AMENITIES, type Review } from '../lib/types'
+import { AMENITIES, isLive, UNLOCK_FEE, type Contact as OwnerContact, type Review } from '../lib/types'
 import { Badge, Contact, Empty, Spinner, useAction } from '../components/ui'
 import Icon from '../components/Icon'
 import Moderation, { History } from '../components/Moderation'
@@ -71,23 +68,23 @@ export default function PropertyPage() {
   const { busy, run } = useAction()
   const prop = useLive(watchProperty(id), [id, user?.uid], null)
   const p = prop.data
-  const mine = useLive(user ? watchMyRequestFor(user.uid, id) : null, [user?.uid, id], null)
+  const tenant = profile?.role === 'bachelor'
+  const mine = useLive(tenant ? watchUnlock(user!.uid, id) : null, [user?.uid, tenant, id], null)
   const reviews = useLive(user ? watchReviews(id) : null, [user?.uid, id], [] as Review[])
   const favs = useLive(user ? watchFavorites(user.uid) : null, [user?.uid], new Set<string>())
-  const people = useProfiles(p && user ? [p.ownerId] : [])
+  const unlocked = !!mine.data
+  const showContact = !!p && !!user && (unlocked || user.uid === p.ownerId || profile?.role === 'admin')
+  const [owner, setOwner] = useState<OwnerContact>()
+  useEffect(() => { if (showContact) getContact(id, p!.ownerId).then(setOwner); else setOwner(undefined) }, [showContact, id, p?.ownerId])
 
   if (loading || prop.loading) return <div className="page"><Spinner label="Loading property" /></div>
   if (!p) return <div className="page"><Empty title="Property not found" text="It may have been removed by the owner." action={<Link className="btn" to="/homes">Browse properties</Link>} /></div>
 
   const isOwner = user?.uid === p.ownerId
-  const visible = p.approvalStatus === 'approved' || isOwner || profile?.role === 'admin' || !!mine.data
+  const visible = p.approvalStatus === 'approved' || isOwner || profile?.role === 'admin' || unlocked
   if (!visible) return <div className="page"><Empty title="This property is not available" text="It is not currently published." action={<Link className="btn" to="/homes">Browse properties</Link>} /></div>
 
-  const owner = people[p.ownerId]
-  const req = mine.data
-  const active = !!req && ACTIVE_ENQUIRY.includes(req.status)
-  const canRequest = profile?.role === 'bachelor' && !isOwner && p.approvalStatus === 'approved' && p.propertyStatus === 'available' && !active
-  const contactOpen = isOwner || profile?.role === 'admin' || !!req
+  const canPay = !isOwner && profile?.role !== 'admin' && profile?.role !== 'owner' && isLive(p) && !unlocked
   const avg = reviews.data.length ? reviews.data.reduce((s, r) => s + r.rating, 0) / reviews.data.length : 0
   const myReview = reviews.data.find((r) => r.reviewerId === user?.uid)
   const saved = favs.data.has(p.propertyId)
@@ -95,7 +92,7 @@ export default function PropertyPage() {
   const details: [string, string][] = ([
     ['Property type', p.propertyType], ['Bedrooms', p.rooms ? `${p.rooms}` : ''], ['Bathrooms', p.bathrooms ? `${p.bathrooms}` : ''],
     ['Furnishing', p.furnishing], ['Floor', p.floorNo], ['Total floors', p.totalFloors], ['Balcony', p.balcony], ['Parking', p.parking],
-    ['Preferred tenant', p.preferredTenant], ['Lease duration', p.leaseDuration], ['Available from', p.availableFrom ? date(p.availableFrom) : ''],
+    ['Preferred tenant', p.preferredTenant], ['Maximum people', p.maxOccupants ? String(p.maxOccupants) : ''], ['Lease duration', p.leaseDuration], ['Available from', p.availableFrom ? date(p.availableFrom) : ''],
   ] as [string, string][]).filter(([, v]) => v)
   const amenities = AMENITIES.filter(([k]) => p[k])
 
@@ -133,7 +130,7 @@ export default function PropertyPage() {
                 <li key={r.reviewId}><div className="r-head"><strong>{r.reviewerName}</strong><Stars n={r.rating} size={14} /><small>{date(r.createdAt)}</small></div>{r.comment && <p>{r.comment}</p>}</li>
               ))}</ul>
             ) : <p className="muted">{user ? 'No reviews yet.' : 'Log in to read reviews.'}</p>}
-            {req && profile && !isOwner && (
+            {unlocked && profile && !isOwner && (
               <ReviewForm key={myReview?.reviewId ?? 'new'} mine={myReview} busy={busy === 'review'}
                 onSave={(r, c) => run('review', () => saveReview(p, profile, r, c), 'Thank you. Your review has been saved.')} />
             )}
@@ -151,47 +148,31 @@ export default function PropertyPage() {
 
             {isOwner ? (
               <div className="owner-note"><p>This is your listing.</p><Badge status={p.approvalStatus} /> <Link className="btn secondary" to="/owner">Manage listing</Link></div>
-            ) : !user ? (
-              <Link className="btn full" to={`/login?next=/homes/${p.propertyId}`}>Log in to request</Link>
-            ) : profile?.role !== 'bachelor' ? (
-              <p className="muted">Requests can be sent from a tenant account.</p>
-            ) : active ? (
-              <div className="req-state">
-                <p>Your request: <Badge status={req!.status} kind="enquiry" /></p>
-                <small>Sent on {date(req!.appliedAt)}</small>
-                {canMove('bachelor', req!.status, 'cancelled') && (
-                  <button className="btn secondary full" disabled={busy === 'cancel'} onClick={() => confirm('Cancel your request for this property?') && run('cancel', () => moveRequest(req!, 'bachelor', 'cancelled'), 'Your request has been cancelled.')}>
-                    {busy === 'cancel' ? 'Cancelling…' : 'Cancel request'}
-                  </button>
-                )}
-              </div>
-            ) : canRequest ? (
+            ) : unlocked ? (
+              <Link className="btn full" to={`/unlocked/${p.propertyId}`}>View your paid details</Link>
+            ) : canPay ? (
               <>
-                {req && <p className="muted">Your previous request was {req.status === 'rejected' ? 'declined' : 'cancelled'}. You may send a new one.</p>}
-                <button className="btn full" disabled={busy === 'req'} onClick={() => run('req', () => sendRequest(p, user.uid), 'Request sent. The owner’s contact details are now visible.')}>
-                  {busy === 'req' ? 'Sending…' : req ? 'Request again' : 'Request this property'}
-                </button>
+                <Link className="btn full" to={`/pay/${p.propertyId}`}>Pay ₹{UNLOCK_FEE} to see owner details</Link>
+                <p className="muted small">One-time fee for this property. You get the owner’s name and phone number.</p>
               </>
-            ) : <p className="muted">This property is not accepting requests at the moment.</p>}
+            ) : <p className="muted">{profile?.role === 'owner' ? 'Owner details can be viewed from a tenant account.' : 'This property is not available right now.'}</p>}
           </div>
 
           <div className="panel">
             <p className="label">Owner</p>
-            {contactOpen
-              ? <Contact name={owner?.displayName ?? '…'} phone={owner?.phoneNumber} email={owner?.email} avatar={owner?.avatarUrl} />
-              : <p className="locked"><Icon name="shield" size={16} /> Contact details are shared once you send a request.</p>}
+            {showContact
+              ? <Contact name={owner?.name ?? '…'} phone={owner?.phone} />
+              : <p className="locked"><Icon name="shield" size={16} /> Name and contact number are shown after payment.</p>}
           </div>
           {(isOwner || profile?.role === 'admin') && <div className="panel"><p className="label">Review history</p><History p={p} /></div>}
         </aside>
       </div>
 
-      {!isOwner && (!user || profile?.role === 'bachelor') && (
+      {(canPay || unlocked) && (
         <div className="buybar">
           <p><strong>{rupees(p.rent)}</strong><small> / month</small></p>
-          {canRequest ? (
-            <button className="btn" disabled={busy === 'req'} onClick={() => run('req', () => sendRequest(p, user!.uid), 'Request sent. The owner’s contact details are now visible.')}>{busy === 'req' ? 'Sending…' : 'Request'}</button>
-          ) : !user ? <Link className="btn" to={`/login?next=/homes/${p.propertyId}`}>Log in to request</Link>
-            : <button className="btn secondary" onClick={() => document.querySelector('.side')?.scrollIntoView({ behavior: 'smooth' })}>{active ? 'View request' : 'Details'}</button>}
+          {unlocked ? <Link className="btn secondary" to={`/unlocked/${p.propertyId}`}>Owner details</Link>
+            : <Link className="btn" to={`/pay/${p.propertyId}`}>Pay ₹{UNLOCK_FEE}</Link>}
         </div>
       )}
     </div>

@@ -7,8 +7,8 @@ import { deleteObject, getDownloadURL, ref, uploadBytes } from 'firebase/storage
 import { db, storage } from './firebase'
 import { compress } from './image'
 import {
-  ACTIVE_ENQUIRY, APPROVAL_STATUSES, BLANK_PROPERTY, OWNER_EDITABLE, PROPERTY_STATUSES,
-  type Enquiry, type EnquiryStatus, type ListingInput, type Profile, type Property, type Review,
+  APPROVAL_STATUSES, BLANK_PROPERTY, OWNER_EDITABLE, PROPERTY_STATUSES, UNLOCK_FEE,
+  type Contact, type ListingInput, type Profile, type Property, type Review, type TenantDetails, type Unlock,
 } from './types'
 
 const properties = collection(db, 'properties')
@@ -36,8 +36,6 @@ export function toProfile(d: DocumentSnapshot): Profile | null {
   }
 }
 
-const toEnquiry = (d: DocumentSnapshot) => ({ ...(d.data() as Enquiry), requestId: d.id })
-const real = (e: Enquiry) => e.status !== ('viewed' as EnquiryStatus)
 
 // ---------- live subscriptions ----------
 
@@ -74,16 +72,6 @@ export const watchOwnerProperties = (uid: string): Start<Property[]> => (next, f
 
 export const watchFavorites = (uid: string): Start<Set<string>> => (next, fail) =>
   onSnapshot(query(collection(db, 'favorites'), where('userId', '==', uid)), (s) => next(new Set(s.docs.map((d) => d.get('propertyId')))), fail)
-
-export const watchMyRequests = (uid: string): Start<Enquiry[]> => (next, fail) =>
-  onSnapshot(query(requests, where('bachelorId', '==', uid)), (s) => next(s.docs.map(toEnquiry).filter(real).sort((a, b) => b.appliedAt - a.appliedAt)), fail)
-
-export const watchOwnerRequests = (uid: string): Start<Enquiry[]> => (next, fail) =>
-  onSnapshot(query(requests, where('ownerId', '==', uid)), (s) => next(s.docs.map(toEnquiry).filter(real).sort((a, b) => b.appliedAt - a.appliedAt)), fail)
-
-export const watchMyRequestFor = (uid: string, propertyId: string): Start<Enquiry | null> => (next, fail) =>
-  onSnapshot(query(requests, where('bachelorId', '==', uid), where('propertyId', '==', propertyId)),
-    (s) => next(s.docs.map(toEnquiry).filter(real).sort((a, b) => b.appliedAt - a.appliedAt)[0] ?? null), fail)
 
 export const watchReviews = (propertyId: string): Start<Review[]> => (next, fail) =>
   onSnapshot(query(collection(db, 'propertyReviews'), where('propertyId', '==', propertyId)),
@@ -134,7 +122,7 @@ export async function uploadListingPhotos(files: File[]) {
 const entry = (status: string, comment: string) =>
   ({ status, comment, requestedFields: [], actorRole: 'owner', createdAt: Date.now() })
 
-export async function createListing(uid: string, input: ListingInput, photos: File[]) {
+export async function createListing(uid: string, input: ListingInput, photos: File[], contact: Contact) {
   const id = crypto.randomUUID()
   const { urls: imageUrls, failed } = await uploadListingPhotos(photos)
   const now = Date.now()
@@ -144,6 +132,7 @@ export async function createListing(uid: string, input: ListingInput, photos: Fi
     reviewHistory: [entry('pending', 'Submitted for verification')],
   }
   await setDoc(doc(properties, id), p)
+  await saveContact(id, uid, contact)
   return { id, failed }
 }
 
@@ -152,7 +141,7 @@ const CONTENT_KEYS = Object.keys(BLANK_PROPERTY).filter((k) => ![
   'requestedChangeFields', 'previousApprovalStatus', 'reviewHistory'].includes(k)) as (keyof Property)[]
 
 /** Saves owner edits. Changing a live listing, or editing a returned one, sends it back for review. */
-export async function updateListing(current: Property, input: ListingInput, keptUrls: string[], newPhotos: File[]) {
+export async function updateListing(current: Property, input: ListingInput, keptUrls: string[], newPhotos: File[], contact: Contact) {
   if (!OWNER_EDITABLE.includes(current.approvalStatus)) throw new Error('This listing is under review and cannot be edited right now.')
   const { urls, failed } = await uploadListingPhotos(newPhotos)
   const imageUrls = [...keptUrls, ...urls]
@@ -163,6 +152,7 @@ export async function updateListing(current: Property, input: ListingInput, kept
   await updateDoc(doc(properties, current.propertyId), resubmit
     ? { ...content, approvalStatus: 'pending', adminComment: '', requestedChangeFields: [], submittedAt: Date.now(), reviewHistory: arrayUnion(entry('pending', 'Resubmitted for verification')) }
     : content)
+  await saveContact(current.propertyId, current.ownerId, contact)
   return { resubmit, failed }
 }
 
@@ -186,29 +176,43 @@ export async function deleteListing(p: Property, uid: string) {
   await Promise.allSettled(p.imageUrls.map((u) => deleteObject(ref(storage, u))))
 }
 
-// ---------- requests ----------
+// ---------- tenant details, owner contact and unlocks ----------
 
-export async function sendRequest(p: Property, uid: string) {
-  if (p.ownerId === uid) throw new Error('You cannot request your own property.')
-  if (p.approvalStatus !== 'approved' || p.propertyStatus !== 'available') throw new Error('This property is no longer available.')
-  const mine = await getDocs(query(requests, where('bachelorId', '==', uid), where('propertyId', '==', p.propertyId)))
-  if (mine.docs.some((d) => ACTIVE_ENQUIRY.includes(d.get('status')))) throw new Error('You have already requested this property.')
-  const id = `${p.propertyId}_${uid}`
-  await setDoc(doc(requests, id), {
-    requestId: id, bachelorId: uid, ownerId: p.ownerId, propertyId: p.propertyId, status: 'pending',
-    ownerDetailsVisible: true, appliedAt: Date.now(), updatedAt: Date.now(), paymentCompleted: false, accessGranted: true, adminNote: '',
-  })
+export const watchTenantDetails = (uid: string): Start<TenantDetails | null> => (next, fail) =>
+  onSnapshot(doc(db, 'tenantProfiles', uid), (d) => next((d.data() as TenantDetails) ?? null), fail)
+
+export const saveTenantDetails = (d: TenantDetails) => setDoc(doc(db, 'tenantProfiles', d.uid), d)
+
+export async function getContact(propertyId: string, ownerId: string): Promise<Contact> {
+  const saved = await getDoc(doc(db, 'listingContacts', propertyId)).catch(() => null)
+  if (saved?.exists()) return { name: saved.get('name'), phone: saved.get('phone') }
+  // Listings created in the app have no separate contact, so use the owner's profile.
+  const p = await getProfile(ownerId)
+  return { name: p?.displayName ?? '', phone: p?.phoneNumber ?? '' }
 }
 
-const MOVES: Record<'owner' | 'bachelor', Partial<Record<EnquiryStatus, EnquiryStatus[]>>> = {
-  owner: { pending: ['confirmed', 'rejected'], confirmed: ['completed'] },
-  bachelor: { pending: ['cancelled'], confirmed: ['cancelled'] },
-}
-export const canMove = (as: 'owner' | 'bachelor', from: EnquiryStatus, to: EnquiryStatus) => !!MOVES[as][from]?.includes(to)
+const saveContact = (propertyId: string, ownerId: string, c: Contact) =>
+  setDoc(doc(db, 'listingContacts', propertyId), { ownerId, name: c.name.trim(), phone: c.phone.trim() })
 
-export async function moveRequest(e: Enquiry, as: 'owner' | 'bachelor', to: EnquiryStatus) {
-  if (!canMove(as, e.status, to)) throw new Error('This change is not allowed.')
-  await updateDoc(doc(requests, e.requestId), { status: to, updatedAt: Date.now() })
+const unlocks = collection(db, 'unlocks')
+const newest = (s: { docs: DocumentSnapshot[] }) => s.docs.map((d) => d.data() as Unlock).sort((a, b) => b.paidAt - a.paidAt)
+
+export const watchUnlock = (uid: string, propertyId: string): Start<Unlock | null> => (next, fail) =>
+  onSnapshot(doc(unlocks, `${propertyId}_${uid}`), (d) => next((d.data() as Unlock) ?? null), fail)
+export const watchMyUnlocks = (uid: string): Start<Unlock[]> => (next, fail) =>
+  onSnapshot(query(unlocks, where('tenantId', '==', uid)), (s) => next(newest(s)), fail)
+export const watchOwnerUnlocks = (uid: string): Start<Unlock[]> => (next, fail) =>
+  onSnapshot(query(unlocks, where('ownerId', '==', uid)), (s) => next(newest(s)), fail)
+
+/** Records the (demo) payment. The tenant's details are copied so the owner keeps them permanently. */
+export async function unlockProperty(p: Property, me: Profile, details: TenantDetails) {
+  const id = `${p.propertyId}_${me.uid}`
+  const record: Unlock = {
+    unlockId: id, propertyId: p.propertyId, ownerId: p.ownerId, tenantId: me.uid, amount: UNLOCK_FEE, paymentStatus: 'demo', paidAt: Date.now(),
+    tenant: { ...details, name: me.displayName, phone: me.phoneNumber, email: me.email },
+    property: { title: p.title, location: p.location, rent: p.rent, image: p.imageUrls[0] ?? '' },
+  }
+  await setDoc(doc(unlocks, id), record)
 }
 
 // ---------- favourites & reviews ----------

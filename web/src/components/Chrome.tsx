@@ -55,10 +55,12 @@ export function Nav() {
       <Link to="/" aria-label="UrbanEase home"><Logo /></Link>
       <div className="links">
         <NavLink to="/homes">Browse homes</NavLink>
-        {role === 'owner' && <><NavLink to="/owner" end>My listings</NavLink><NavLink to="/owner/requests">Requests</NavLink></>}
+        <NavLink to="/tiffin">Tiffin</NavLink>
+        <NavLink to="/laundry">Laundry</NavLink>
+        {role === 'owner' && <><NavLink to="/owner" end>My listings</NavLink><NavLink to="/owner/tenants">Tenants</NavLink></>}
         {role === 'admin' && <><NavLink to="/admin" end>Approvals</NavLink><NavLink to="/admin/users">Users</NavLink></>}
-        {role === 'bachelor' && <><NavLink to="/saved">Saved</NavLink><NavLink to="/requests">My requests</NavLink></>}
-        {!user && <><button onClick={() => section('how')}>How it works</button><button onClick={() => section('owners')}>For owners</button></>}
+        {role === 'bachelor' && <><NavLink to="/saved">Saved</NavLink><NavLink to="/my-homes">My homes</NavLink></>}
+        {!user && <button onClick={() => section('how')}>How it works</button>}
         <button onClick={() => section('faq')}>FAQ</button>
         <div className="m-only">
           {!user && <><Link className="btn secondary full" to="/login">Log in</Link><Link className="btn secondary full" to="/signup">Create account</Link></>}
@@ -77,6 +79,7 @@ export function Nav() {
               <div className="dropdown">
                 <div className="who"><strong>{profile?.displayName || 'Your account'}</strong><small>{ROLE_LABEL[role ?? ''] ?? ''} · {user.email}</small></div>
                 <Link to="/account"><Icon name="user" size={16} /> Profile</Link>
+                {role === 'bachelor' && <Link to="/tenant-details"><Icon name="shield" size={16} /> Tenant details</Link>}
                 <button onClick={out}><Icon name="logout" size={16} /> Log out</button>
               </div>
             )}
@@ -97,7 +100,7 @@ export function Footer() {
     <footer>
       <div className="foot-top">
         <div><Logo /><p>Verified rental properties, listed directly by owners.</p></div>
-        <div><h4>Tenants</h4><Link to="/homes">Browse homes</Link><button onClick={() => section('how')}>How it works</button><button onClick={() => section('faq')}>FAQ</button></div>
+        <div><h4>Tenants</h4><Link to="/homes">Browse homes</Link><Link to="/tiffin">Tiffin services</Link><Link to="/laundry">Laundry services</Link><button onClick={() => section('how')}>How it works</button><button onClick={() => section('faq')}>FAQ</button></div>
         <div><h4>Owners</h4><button onClick={listProperty}>List a property</button><button onClick={() => section('owners')}>Why list with us</button></div>
         <div><h4>Account</h4>{user ? <><Link to="/account">Profile</Link><button onClick={() => { nav('/'); logOut() }}>Log out</button></> : <><Link to="/login">Log in</Link><Link to="/signup">Create account</Link></>}<a href="/credits.txt" target="_blank" rel="noreferrer">Photo credits</a></div>
       </div>

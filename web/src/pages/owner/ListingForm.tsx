@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { useAuth } from '../../lib/auth'
-import { createListing, updateListing, useLive, watchProperty } from '../../lib/data'
+import { createListing, getContact, updateListing, useLive, watchProperty } from '../../lib/data'
 import {
   AMENITIES, BALCONY, BATHROOMS, BHK, BLANK_PROPERTY, FLOORS, FURNISHING, LEASE, OWNER_EDITABLE, PARKING,
   PROPERTY_TYPES, TENANTS, TOTAL_FLOORS, type ListingInput,
@@ -16,6 +16,7 @@ const toForm = (p: typeof BLANK_PROPERTY): Form => {
   const at = p.location.lastIndexOf(',')
   return {
     ...Object.fromEntries(AMENITIES.map(([k]) => [k, !!p[k]])),
+    maxOccupants: p.maxOccupants ? String(p.maxOccupants) : '',
     title: p.title, description: p.description, propertyType: p.propertyType,
     locality: at > 0 ? p.location.slice(0, at).trim() : p.location, city: at > 0 ? p.location.slice(at + 1).trim() : '',
     rent: p.rent ? String(p.rent) : '', securityDeposit: p.securityDeposit ? String(p.securityDeposit) : '', maintenanceCharges: p.maintenanceCharges ? String(p.maintenanceCharges) : '',
@@ -33,12 +34,13 @@ const toInput = (f: Form): ListingInput => {
     title: s('title'), description: s('description'), propertyType: s('propertyType'), location: [s('locality'), s('city')].filter(Boolean).join(', '),
     rent: n('rent'), securityDeposit: n('securityDeposit'), maintenanceCharges: n('maintenanceCharges'), rooms: n('rooms'), bathrooms: n('bathrooms'),
     furnishing: s('furnishing'), floorNo: s('floorNo'), totalFloors: s('totalFloors'), balcony: s('balcony'), parking: s('parking'),
-    preferredTenant: s('preferredTenant'), leaseDuration: s('leaseDuration'), availableFrom: s('availableFrom') ? new Date(s('availableFrom')).getTime() : 0,
+    maxOccupants: n('maxOccupants'), preferredTenant: s('preferredTenant'), leaseDuration: s('leaseDuration'), availableFrom: s('availableFrom') ? new Date(s('availableFrom')).getTime() : 0,
   } as ListingInput
 }
 
 const REQUIRED: [string, string][] = [['title', 'Title'], ['propertyType', 'Property type'], ['locality', 'Locality'], ['city', 'City'], ['rent', 'Monthly rent'],
-  ['rooms', 'Bedrooms'], ['bathrooms', 'Bathrooms'], ['furnishing', 'Furnishing'], ['availableFrom', 'Available from'], ['description', 'Description']]
+  ['rooms', 'Bedrooms'], ['bathrooms', 'Bathrooms'], ['furnishing', 'Furnishing'], ['availableFrom', 'Available from'], ['description', 'Description'],
+  ['ownerName', 'Your name'], ['ownerPhone', 'Your phone number'], ['maxOccupants', 'Maximum people allowed']]
 
 function Section({ title, text, children }: { title: string; text?: string; children: ReactNode }) {
   return <section className="panel form-section"><div><h2>{title}</h2>{text && <p className="muted">{text}</p>}</div><div className="form-grid">{children}</div></section>
@@ -48,7 +50,7 @@ export default function ListingForm() {
   const { id } = useParams()
   const editing = !!id
   const nav = useNavigate()
-  const { user } = useAuth()
+  const { user, profile } = useAuth()
   const { busy, run } = useAction()
   const toast = useToast()
   const existing = useLive(id ? watchProperty(id) : null, [id], null)
@@ -61,6 +63,13 @@ export default function ListingForm() {
   useEffect(() => {
     if (editing && existing.data && !loaded) { setF(toForm(existing.data)); setKept(existing.data.imageUrls); setLoaded(true) }
   }, [existing.data, editing, loaded])
+
+  useEffect(() => {
+    if (!profile) return
+    const fill = (name: string, phone: string) => setF((v) => ({ ...v, ownerName: v.ownerName || name, ownerPhone: v.ownerPhone || phone.replace(/\D/g, '').slice(-10) }))
+    if (id) getContact(id, profile.uid).then((c) => fill(c.name, c.phone))
+    else fill(profile.displayName, profile.phoneNumber)
+  }, [id, profile?.uid, loaded])
 
   if (editing && (existing.loading || !loaded) && !existing.error) {
     if (!existing.loading && !existing.data) return <div className="page"><Empty title="Listing not found" /></div>
@@ -89,11 +98,15 @@ export default function ListingForm() {
     const missing = REQUIRED.filter(([k]) => !String(f[k] ?? '').trim()).map(([, l]) => l)
     if (missing.length) return setError(`Please complete: ${missing.join(', ')}.`)
     if (Number(f.rent) <= 0) return setError('Monthly rent must be greater than zero.')
+    const phone = String(f.ownerPhone ?? '').replace(/\D/g, '').slice(-10)
+    if (!/^[6-9]\d{9}$/.test(phone)) return setError('Please enter a valid 10-digit mobile number.')
+    if (!(Number(f.maxOccupants) >= 1)) return setError('Maximum people allowed must be at least 1.')
+    const contact = { name: String(f.ownerName).trim(), phone }
     const input = toInput(f)
     run('save', async () => {
       const { failed } = editing
-        ? await updateListing(existing.data!, input, kept, files)
-        : await createListing(user!.uid, input, files)
+        ? await updateListing(existing.data!, input, kept, files, contact)
+        : await createListing(user!.uid, input, files, contact)
       const done = editing ? 'Listing updated.' : 'Listing submitted for review.'
       toast(failed ? `${done} Photos could not be uploaded; you can add them later.` : done)
       nav('/owner')
@@ -105,6 +118,11 @@ export default function ListingForm() {
       <PageHead back="/owner" title={editing ? 'Edit listing' : 'Add a listing'}
         text={editing ? 'Changes to a live listing are reviewed again before they are published.' : 'Your listing will be published once our team has reviewed it.'} />
       <form className="listing-form" onSubmit={submit} noValidate>
+        <Section title="Your contact details" text="Shared only with tenants who pay to view them. Please give your real name and number.">
+          {text('ownerName', 'Your name', { autoComplete: 'name', maxLength: 80 })}
+          {text('ownerPhone', 'Your phone number', { type: 'tel', inputMode: 'numeric', autoComplete: 'tel', maxLength: 14, placeholder: '10-digit mobile number' })}
+          {text('maxOccupants', 'Maximum people allowed', { type: 'number', min: 1, max: 20, placeholder: 'Students or bachelors' })}
+        </Section>
         <Section title="Basic details" text="A clear title and description help tenants decide quickly.">
           <div className="span2">{text('title', 'Title', { maxLength: 120, placeholder: 'e.g. Furnished 2 BHK near the metro station' })}</div>
           {pick('propertyType', 'Property type', PROPERTY_TYPES)}

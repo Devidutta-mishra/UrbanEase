@@ -4,8 +4,8 @@ import Icon, { type IconName } from './Icon'
 
 const STEPS: [IconName, string, string][] = [
   ['search', 'Search', 'Filter by property type, bedrooms and budget. Only verified listings are shown.'],
-  ['send', 'Request', 'Submit a request to let the owner know you are interested.'],
-  ['phone', 'Connect', 'Receive the owner’s contact details and arrange a visit directly.'],
+  ['send', 'Unlock', 'Complete your details and pay ₹49 for the property you like.'],
+  ['phone', 'Connect', 'Get the owner’s name and number and arrange a visit directly.'],
   ['key', 'Move in', 'Move in, and share a review to help future tenants.'],
 ]
 

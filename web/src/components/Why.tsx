@@ -5,9 +5,9 @@ import Icon, { type IconName } from './Icon'
 
 const POINTS: [IconName, string, string][] = [
   ['shield', 'Reviewed listings', 'Every new or updated listing is reviewed by our team before it is visible to tenants.'],
-  ['phone', 'Direct contact', 'The owner’s phone number and email are shared once you submit a request.'],
-  ['home', 'No brokerage', 'Properties are listed by their owners, so no intermediary fees apply.'],
-  ['star', 'Genuine reviews', 'Only tenants who have requested a property may review it.'],
+  ['phone', 'Direct contact', 'Pay ₹49 once to get the owner’s name and phone number.'],
+  ['home', 'No brokerage', 'Properties are listed by their owners, so there is no broker’s commission.'],
+  ['star', 'Genuine reviews', 'Only tenants who have paid for a property may review it.'],
 ]
 
 export default function Why() {
