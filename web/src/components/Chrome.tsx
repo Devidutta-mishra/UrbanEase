@@ -47,7 +47,8 @@ export function Nav() {
   }, [])
 
   const role = profile?.role
-  const out = async () => { await logOut(); nav('/') }
+  // Leave the page first, so a protected page does not redirect to login.
+  const out = () => { nav('/'); logOut() }
 
   return (
     <nav className={`nav${raised ? ' raised' : ''}${open ? ' open' : ''}`}>

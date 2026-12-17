@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router'
 import { AuthProvider, useAuth } from './lib/auth'
 import { startSmoothScroll, ScrollTrigger, toTop } from './lib/motion'
 import { Footer, Nav } from './components/Chrome'
@@ -27,10 +27,17 @@ function Guard({ role, children }: { role?: Role; children: ReactNode }) {
   return <>{children}</>
 }
 
+/** Sends signed-in users on to where they were going, or to their own area. */
 function GuestOnly({ children }: { children: ReactNode }) {
-  const { user, loading } = useAuth()
-  if (loading) return <div className="page"><Spinner /></div>
-  return user ? <Navigate to="/" replace /> : <>{children}</>
+  const { user, profile, loading, signingUp } = useAuth()
+  const [params] = useSearchParams()
+  if (loading && !user) return <div className="page"><Spinner /></div>
+  if (user && profile?.role && !signingUp) {
+    const home = profile.role === 'owner' ? '/owner' : profile.role === 'bachelor' ? '/homes' : '/'
+    return <Navigate to={params.get('next') || home} replace />
+  }
+  // The form stays mounted while the profile loads, so sign-in can finish.
+  return <>{children}</>
 }
 
 function Routing() {

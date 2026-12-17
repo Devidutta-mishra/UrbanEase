@@ -12,6 +12,8 @@ interface AuthState {
   user: User | null
   profile: Profile | null
   loading: boolean
+  /** True until a new account's profile is confirmed by Firebase. */
+  signingUp: boolean
   notice: string
   clearNotice: () => void
   logIn: (email: string, password: string) => Promise<Profile>
@@ -27,6 +29,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null | undefined>(undefined)
   const [profile, setProfile] = useState<Profile | null | undefined>(undefined)
   const [notice, setNotice] = useState('')
+  const [signingUp, setSigningUp] = useState(false)
 
   useEffect(() => onAuthStateChanged(auth, (u) => { setProfile(undefined); setUser(u) }), [])
 
@@ -43,6 +46,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     user: user ?? null,
     profile: profile ?? null,
     loading: user === undefined || (!!user && profile === undefined),
+    signingUp,
     notice,
     clearNotice: () => setNotice(''),
     async logIn(email, password) {
@@ -53,11 +57,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return p
     },
     async signUp({ name, phone, email, password, role }) {
-      const { user: u } = await createUserWithEmailAndPassword(auth, email.trim(), password)
-      await updateProfile(u, { displayName: name.trim() })
-      await setDoc(doc(db, 'users', u.uid), {
-        user_id: u.uid, display_name: name.trim(), avatar_url: '', role, phone_number: phone.trim(), email: email.trim(), suspended: false,
-      })
+      setSigningUp(true)
+      try {
+        const { user: u } = await createUserWithEmailAndPassword(auth, email.trim(), password)
+        try {
+          await setDoc(doc(db, 'users', u.uid), {
+            user_id: u.uid, display_name: name.trim(), avatar_url: '', role, phone_number: phone.trim(), email: email.trim(), suspended: false,
+          })
+          await updateProfile(u, { displayName: name.trim() })
+        } catch (e) {
+          // Never leave behind a login that has no profile.
+          await u.delete().catch(() => signOut(auth))
+          throw e
+        }
+      } finally {
+        setSigningUp(false)
+      }
     },
     logOut: () => signOut(auth),
     resetPassword: (email) => sendPasswordResetEmail(auth, email.trim()),
