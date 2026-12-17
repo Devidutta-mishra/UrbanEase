@@ -17,3 +17,4 @@ local.properties
 *.md
 !README.md
 firestore.rules.firebase/
+.firebase/
