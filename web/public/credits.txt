@@ -1,0 +1,12 @@
+Photo credits
+
+Freely licensed photos found through Openverse.
+
+- hero-1.jpg: "Modern apartment interior" by None, CC0 1.0, https://www.rawpixel.com/image/6043312/photo-image-public-domain-table-living-room
+- hero-2.jpg: "Free bedroom interior design" by None, CC0 1.0, https://www.rawpixel.com/image/5903851/photo-image-public-domain-interior-free
+- hero-3.jpg: "White simple living room interior" by Scott Webb, CC0 1.0, https://www.rawpixel.com/image/430394/free-photo-image-living-room-interior-house
+- hero-4.jpg: "Modern apartment interior" by None, CC0 1.0, https://www.rawpixel.com/image/6043322/photo-image-public-domain-table-living-room
+- h2.jpg: "Free living room interior design" by None, CC0 1.0, https://www.rawpixel.com/image/5917348/image-frame-light-public-domain
+- h4.jpg: "Free living room interior design" by None, CC0 1.0, https://www.rawpixel.com/image/5927053/photo-image-frame-light-public-domain
+- h5.jpg: "Bedroom interior design" by None, CC0 1.0, https://www.rawpixel.com/image/5920688/photo-image-public-domain-house-home
+- cta.jpg: "Kitchen Interior design" by None, CC0 1.0, https://www.rawpixel.com/image/6043001/photo-image-public-domain-house-kitchen

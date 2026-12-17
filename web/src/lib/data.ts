@@ -61,6 +61,11 @@ const list = <T,>(map: (d: DocumentSnapshot) => T | null) => (snap: { docs: Docu
 export const watchAllProperties: Start<Property[]> = (next, fail) =>
   onSnapshot(properties, (s) => next(list(toProperty)(s).sort((a, b) => b.createdAt - a.createdAt)), fail)
 
+/** What visitors may read without logging in. */
+export const watchPublicProperties: Start<Property[]> = (next, fail) =>
+  onSnapshot(query(properties, where('approvalStatus', '==', 'approved'), where('propertyStatus', '==', 'available')),
+    (s) => next(list(toProperty)(s).sort((a, b) => b.createdAt - a.createdAt)), fail)
+
 export const watchProperty = (id: string): Start<Property | null> => (next, fail) =>
   onSnapshot(doc(properties, id), (d) => next(toProperty(d)), fail)
 
@@ -221,3 +226,38 @@ export async function saveReview(p: Property, me: Profile, rating: number, comme
     reviewerName: me.displayName || 'Tenant', rating, comment: comment.trim(), createdAt: Date.now(),
   })
 }
+
+// ---------- admin ----------
+
+export type Action = 'approve' | 'reject' | 'changes' | 'hide' | 'unhide' | 'archive'
+
+export const allowed: Record<Action, (status: string) => boolean> = {
+  approve: (s) => !['approved', 'hidden'].includes(s),
+  reject: (s) => !['rejected', 'hidden'].includes(s),
+  changes: (s) => ['pending', 'under_review', 'approved', 'rejected', 'draft'].includes(s),
+  hide: (s) => s !== 'hidden' && s !== 'archived',
+  unhide: (s) => s === 'hidden',
+  archive: (s) => s !== 'archived',
+}
+
+/** Same fields the Android admin screen writes. */
+export async function moderate(p: Property, action: Action, comment = '', fields: string[] = []) {
+  if (!allowed[action](p.approvalStatus)) throw new Error('This action is not available for this listing.')
+  const status = {
+    approve: 'approved', reject: 'rejected', changes: 'changes_requested', hide: 'hidden', archive: 'archived',
+    unhide: p.previousApprovalStatus || 'approved',
+  }[action]
+  const moderated = action === 'hide' || action === 'unhide'
+  await updateDoc(doc(properties, p.propertyId), {
+    approvalStatus: status,
+    ...(action === 'hide' && { previousApprovalStatus: p.approvalStatus }),
+    ...(action === 'unhide' && { previousApprovalStatus: '' }),
+    ...(!moderated && { adminComment: comment, requestedChangeFields: fields }),
+    reviewHistory: arrayUnion({ status, comment, requestedFields: fields, actorRole: 'admin', createdAt: Date.now() }),
+  })
+}
+
+export const watchUsers: Start<Profile[]> = (next, fail) =>
+  onSnapshot(collection(db, 'users'), (s) => next(list(toProfile)(s).sort((a, b) => a.displayName.localeCompare(b.displayName))), fail)
+
+export const setSuspended = (uid: string, suspended: boolean) => updateDoc(doc(db, 'users', uid), { suspended })

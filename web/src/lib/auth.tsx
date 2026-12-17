@@ -37,7 +37,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!user) { if (user === null) setProfile(null); return }
     return onSnapshot(doc(db, 'users', user.uid), (d) => {
       const p = toProfile(d)
-      if (p?.suspended) { setNotice(SUSPENDED); signOut(auth) }
+      // A suspended profile is never published, so no page treats the user as signed in.
+      if (p?.suspended) { setNotice(SUSPENDED); signOut(auth); return }
       setProfile(p)
     }, () => setProfile(null))
   }, [user?.uid])

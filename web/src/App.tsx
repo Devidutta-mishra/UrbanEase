@@ -13,6 +13,7 @@ import { MyRequests, Saved } from './pages/Tenant'
 import Dashboard from './pages/owner/Dashboard'
 import ListingForm from './pages/owner/ListingForm'
 import OwnerRequests from './pages/owner/Requests'
+import { Approvals, Users } from './pages/Admin'
 import type { Role } from './lib/types'
 
 function Guard({ role, children }: { role?: Role; children: ReactNode }) {
@@ -22,7 +23,7 @@ function Guard({ role, children }: { role?: Role; children: ReactNode }) {
   if (!user) return <Navigate to={`/login?next=${encodeURIComponent(pathname)}`} replace />
   if (role && profile?.role !== role) {
     return <div className="page"><Empty title="This page is not available for your account"
-      text={role === 'owner' ? 'It is for property owners.' : 'It is for tenants.'} /></div>
+      text={role === 'owner' ? 'It is for property owners.' : role === 'admin' ? 'It is for administrators.' : 'It is for tenants.'} /></div>
   }
   return <>{children}</>
 }
@@ -33,7 +34,7 @@ function GuestOnly({ children }: { children: ReactNode }) {
   const [params] = useSearchParams()
   if (loading && !user) return <div className="page"><Spinner /></div>
   if (user && profile?.role && !signingUp) {
-    const home = profile.role === 'owner' ? '/owner' : profile.role === 'bachelor' ? '/homes' : '/'
+    const home = profile.role === 'owner' ? '/owner' : profile.role === 'bachelor' ? '/homes' : '/admin'
     return <Navigate to={params.get('next') || home} replace />
   }
   // The form stays mounted while the profile loads, so sign-in can finish.
@@ -62,6 +63,8 @@ function Routing() {
           <Route path="/owner/new" element={<Guard role="owner"><ListingForm /></Guard>} />
           <Route path="/owner/edit/:id" element={<Guard role="owner"><ListingForm /></Guard>} />
           <Route path="/owner/requests" element={<Guard role="owner"><OwnerRequests /></Guard>} />
+          <Route path="/admin" element={<Guard role="admin"><Approvals /></Guard>} />
+          <Route path="/admin/users" element={<Guard role="admin"><Users /></Guard>} />
           <Route path="*" element={<div className="page"><Empty title="Page not found" text="The page you are looking for does not exist." /></div>} />
         </Routes>
       </main>

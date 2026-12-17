@@ -8,7 +8,7 @@ import Icon from './Icon'
 /** Latest listings on the home page. */
 export default function Homes() {
   const root = useRef<HTMLElement>(null)
-  const { homes, live, saved, toggle } = useFeed()
+  const { homes, loading, saved, toggle } = useFeed()
   const shown = homes.slice(0, 6)
   const key = shown.map((h) => h.propertyId).join()
 
@@ -27,15 +27,13 @@ export default function Homes() {
         <Link className="btn secondary" to="/homes">View all properties <Icon name="arrow" /></Link>
       </div>
  
-      {!live && <div className="empty-box"><h3>Log in to view properties</h3><p>Verified listings are available to registered users.</p>
-        <Link className="btn" to="/login?next=/homes">Log in</Link></div>}
       <div className="grid">
         {shown.map((p) => (
           <PropertyCard key={p.propertyId} p={p} to={`/homes/${p.propertyId}`}
             saved={saved.has(p.propertyId)} onSave={toggle && (() => toggle(p.propertyId))} />
         ))}
       </div>
-      {live && !shown.length && <p className="empty">No properties are available at the moment. Please check back soon.</p>}
+      {!loading && !shown.length && <p className="empty">No properties are available at the moment. Please check back soon.</p>}
     </section>
   )
 }

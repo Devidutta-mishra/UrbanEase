@@ -5,7 +5,7 @@ import { errorText } from '../lib/format'
 import Icon from '../components/Icon'
 import { Logo } from '../components/Chrome'
 
-const home = (role: string) => (role === 'owner' ? '/owner' : role === 'admin' ? '/' : '/homes')
+const home = (role: string) => (role === 'owner' ? '/owner' : role === 'admin' ? '/admin' : '/homes')
 
 function Shell({ title, text, children }: { title: string; text: string; children: ReactNode }) {
   return (

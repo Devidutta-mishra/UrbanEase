@@ -404,3 +404,12 @@ input, textarea, select { font: inherit; color: inherit; }
   .span2 { grid-column: auto; }
   .detail-title { flex-direction: column; }
 }
+
+.mod { grid-column: 1 / -1; display: grid; gap: 10px; padding: 14px; border-radius: 14px; background: var(--cream); }
+.mod textarea { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--white); }
+.mod .row-actions { justify-content: flex-start; }
+.row.plain { grid-template-columns: 1fr auto; }
+.search-box { width: min(360px, 100%); padding: 11px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--white); }
+.tools { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center; margin: 28px 0 16px; }
+.tools .seg { margin: 0; flex-wrap: wrap; }
+@media (max-width: 1080px) { .row.plain { grid-template-columns: 1fr; } }

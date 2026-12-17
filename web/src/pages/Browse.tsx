@@ -1,17 +1,17 @@
 import { useMemo } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 import { useAuth } from '../lib/auth'
-import { setFavorite, useLive, watchAllProperties, watchFavorites } from '../lib/data'
+import { setFavorite, useLive, watchAllProperties, watchFavorites, watchPublicProperties } from '../lib/data'
 import { BHK, FURNISHING, PROPERTY_TYPES, isLive, type Property } from '../lib/types'
 import PropertyCard from '../components/PropertyCard'
 import { Empty, PageHead, Spinner, useToast } from '../components/ui'
 import { errorText } from '../lib/format'
 
-/** Live, approved listings from Firestore. The rules allow reading only after login. */
+/** Live, approved listings from Firestore, for visitors and members alike. */
 export function useFeed() {
   const { user, profile } = useAuth()
   const toast = useToast()
-  const all = useLive(user ? watchAllProperties : null, [user?.uid], [] as Property[])
+  const all = useLive(user ? watchAllProperties : watchPublicProperties, [user?.uid], [] as Property[])
   const favs = useLive(user ? watchFavorites(user.uid) : null, [user?.uid], new Set<string>())
   const homes = all.data.filter(isLive)
   const toggle = profile?.role === 'bachelor'
@@ -19,7 +19,7 @@ export function useFeed() {
         .then(() => toast(favs.data.has(id) ? 'Removed from saved properties' : 'Saved to your list'))
         .catch((e) => toast(errorText(e), 'error'))
     : undefined
-  return { homes, all: all.data, live: !!user, loading: all.loading, error: all.error, saved: favs.data, toggle }
+  return { homes, loading: all.loading, error: all.error, saved: favs.data, toggle }
 }
 
 const SORTS: Record<string, (a: Property, b: Property) => number> = {
@@ -28,7 +28,7 @@ const SORTS: Record<string, (a: Property, b: Property) => number> = {
 
 export default function Browse() {
   const [params, setParams] = useSearchParams()
-  const { homes, live, loading, error, saved, toggle } = useFeed()
+  const { homes, loading, error, saved, toggle } = useFeed()
   const get = (k: string) => params.get(k) ?? ''
   const set = (k: string, v: string) => { const n = new URLSearchParams(params); if (v) n.set(k, v); else n.delete(k); setParams(n, { replace: true }) }
 
@@ -58,13 +58,11 @@ export default function Browse() {
           <select value={sort} onChange={(e) => set('sort', e.target.value)}><option value="new">Newest first</option><option value="low">Rent: low to high</option><option value="high">Rent: high to low</option></select></label>
       </div>
       <div className="results-bar">
-        <p>{live ? `${shown.length} ${shown.length === 1 ? 'property' : 'properties'} found` : ''}</p>
+        <p>{loading ? '' : `${shown.length} ${shown.length === 1 ? 'property' : 'properties'} found`}</p>
         {[...params.keys()].some((k) => k !== 'sort') && <button className="link" onClick={() => setParams({}, { replace: true })}>Clear filters</button>}
       </div>
       {error && <p className="note error">Listings could not be loaded: {errorText(error)}</p>}
-      {!live ? <Empty title="Log in to view properties" text="Verified listings are available to registered users."
-        action={<div className="cta-actions"><Link className="btn" to="/login?next=/homes">Log in</Link><Link className="btn secondary" to="/signup">Create account</Link></div>} />
-      : loading ? <Spinner label="Loading properties" /> : shown.length ? (
+      {loading ? <Spinner label="Loading properties" /> : shown.length ? (
         <div className="grid">
           {shown.map((p) => (
             <PropertyCard key={p.propertyId} p={p} to={`/homes/${p.propertyId}`}

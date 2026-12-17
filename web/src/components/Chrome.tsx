@@ -56,13 +56,14 @@ export function Nav() {
       <div className="links">
         <NavLink to="/homes">Browse homes</NavLink>
         {role === 'owner' && <><NavLink to="/owner" end>My listings</NavLink><NavLink to="/owner/requests">Requests</NavLink></>}
+        {role === 'admin' && <><NavLink to="/admin" end>Approvals</NavLink><NavLink to="/admin/users">Users</NavLink></>}
         {role === 'bachelor' && <><NavLink to="/saved">Saved</NavLink><NavLink to="/requests">My requests</NavLink></>}
         {!user && <><button onClick={() => section('how')}>How it works</button><button onClick={() => section('owners')}>For owners</button></>}
         <button onClick={() => section('faq')}>FAQ</button>
       </div>
       <div className="nav-actions">
         {!user && <Link className="ghost" to="/login">Log in</Link>}
-        {role !== 'bachelor' && <button className="btn small" onClick={listProperty}><Icon name="plus" size={16} /> List a property</button>}
+        {role !== 'bachelor' && role !== 'admin' && <button className="btn small" onClick={listProperty}><Icon name="plus" size={16} /> List a property</button>}
         {user && (
           <div className="account" ref={menuRef}>
             <button className="account-btn" onClick={() => setMenu(!menu)} aria-expanded={menu} aria-label="Account menu">
@@ -92,7 +93,7 @@ export function Footer() {
         <div><Logo /><p>Verified rental properties, listed directly by owners.</p></div>
         <div><h4>Tenants</h4><Link to="/homes">Browse homes</Link><button onClick={() => section('how')}>How it works</button><button onClick={() => section('faq')}>FAQ</button></div>
         <div><h4>Owners</h4><button onClick={listProperty}>List a property</button><button onClick={() => section('owners')}>Why list with us</button></div>
-        <div><h4>Account</h4><Link to="/login">Log in</Link><Link to="/signup">Create account</Link><a href="https://github.com/Devidutta-mishra/UrbanEase/blob/developer/web/public/photos/CREDITS.md" target="_blank" rel="noreferrer">Photo credits</a></div>
+        <div><h4>Account</h4><Link to="/login">Log in</Link><Link to="/signup">Create account</Link><a href="/credits.txt" target="_blank" rel="noreferrer">Photo credits</a></div>
       </div>
       <p className="copy">© {new Date().getFullYear()} UrbanEase. All rights reserved.</p>
     </footer>
