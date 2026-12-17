@@ -148,7 +148,6 @@ fun BachelorHomeScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .statusBarsPadding()
             .padding(paddingValues)
     ) {
         // Search Header with Filter Button
@@ -697,7 +696,6 @@ fun SavedScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFFF8F9FA))
-            .statusBarsPadding()
             .padding(paddingValues)
     ) {
         Text(
@@ -705,7 +703,7 @@ fun SavedScreen(
             fontSize = 28.sp,
             fontWeight = FontWeight.Bold,
             color = Color(0xFF1A1D52),
-            modifier = Modifier.padding(24.dp)
+            modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 12.dp)
         )
 
         if (saved.isEmpty()) {
@@ -748,7 +746,6 @@ fun ApplicationsScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFFF8F9FA))
-            .statusBarsPadding()
             .padding(paddingValues)
     ) {
         Text(
@@ -756,7 +753,7 @@ fun ApplicationsScreen(
             fontSize = 28.sp,
             fontWeight = FontWeight.Bold,
             color = Color(0xFF1A1D52),
-            modifier = Modifier.padding(24.dp)
+            modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 12.dp)
         )
 
         if (isLoading) {

@@ -413,6 +413,19 @@ class PropertyRepository @Inject constructor() {
         val bookingRef = requestsRef.document(bookingId(propertyId, bachelorId))
 
         return try {
+            // Check for an active booking with a query rather than reading the
+            // (possibly non-existent) booking document: the security rules only
+            // allow reading requests that already belong to the caller, so a
+            // direct get() on a missing document is rejected as PERMISSION_DENIED.
+            val alreadyBooked = requestsRef
+                .whereEqualTo("bachelorId", bachelorId)
+                .whereEqualTo("propertyId", propertyId)
+                .get()
+                .await()
+                .documents
+                .any { it.getString("status") in BookingRequest.ACTIVE_STATUSES }
+            if (alreadyBooked) return BookingResult.AlreadyBooked
+
             firestore.runTransaction { transaction ->
                 val propertySnapshot = transaction.get(propertyRef)
                 val property = propertySnapshot.toProperty()
@@ -426,14 +439,6 @@ class PropertyRepository @Inject constructor() {
                     property.propertyStatus !in Property.BOOKABLE_STATUSES
                 ) {
                     return@runTransaction BookingResult.PropertyUnavailable
-                }
-
-                val existingBooking = transaction.get(bookingRef)
-                if (
-                    existingBooking.exists() &&
-                    existingBooking.getString("status") in BookingRequest.ACTIVE_STATUSES
-                ) {
-                    return@runTransaction BookingResult.AlreadyBooked
                 }
 
                 val request = BookingRequest(

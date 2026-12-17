@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -227,6 +228,7 @@ fun DetailScreen(
                     property = property,
                     onImageClick = { index -> galleryIndex = index }
                 )
+                Spacer(modifier = Modifier.height(20.dp))
 
                 Column(
                     modifier = Modifier
@@ -550,37 +552,38 @@ fun PropertyImageGallery(property: Property, onImageClick: (Int) -> Unit = {}) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 10.dp),
+            .height(260.dp)
+            .padding(horizontal = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         PropertyImage(
             imageUrl = property.imageUrls.firstOrNull(),
             modifier = Modifier
                 .weight(1.5f)
-                .aspectRatio(0.92f),
-            shape = RoundedCornerShape(28.dp),
+                .fillMaxHeight(),
+            shape = RoundedCornerShape(24.dp),
             onClick = { onImageClick(0) }
         )
 
         Column(
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             PropertyImage(
                 imageUrl = property.imageUrls.getOrNull(1) ?: property.imageUrls.firstOrNull(),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(120.dp),
-                shape = RoundedCornerShape(15.dp),
+                    .weight(1f),
+                shape = RoundedCornerShape(16.dp),
                 onClick = { onImageClick(if (property.imageUrls.size > 1) 1 else 0) }
             )
-            Box {
+            Box(modifier = Modifier.weight(1f)) {
                 PropertyImage(
                     imageUrl = property.imageUrls.getOrNull(2) ?: property.imageUrls.firstOrNull(),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(120.dp),
-                    shape = RoundedCornerShape(15.dp),
+                    modifier = Modifier.fillMaxSize(),
+                    shape = RoundedCornerShape(16.dp),
                     onClick = { onImageClick(if (property.imageUrls.size > 2) 2 else 0) }
                 )
                 if (property.imageUrls.size > 3) {
