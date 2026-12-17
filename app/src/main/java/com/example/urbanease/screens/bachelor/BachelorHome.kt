@@ -82,6 +82,7 @@ import coil.compose.rememberAsyncImagePainter
 import com.example.urbanease.R
 import com.example.urbanease.model.Property
 import com.example.urbanease.model.MUser
+import com.example.urbanease.model.BookingRequest
 import com.example.urbanease.navigation.UrbanScreens
 import com.example.urbanease.ui.theme.BrandGreen
 import java.util.Locale
@@ -184,19 +185,33 @@ fun BachelorHomeScreen(
                             alpha = 0.5f
                         )
                         Spacer(modifier = Modifier.height(32.dp))
+                        val feedError = uiState.error
                         Text(
-                            if (searchQuery.isNotEmpty()) "Coming soon !" else "No properties found",
+                            when {
+                                feedError != null -> "Couldn't load properties"
+                                searchQuery.isNotEmpty() -> "Coming soon !"
+                                else -> "No properties found"
+                            },
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFF2C3E50)
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            if (searchQuery.isNotEmpty()) "We are currently not serving in this location." else "Try adjusting your filters or search criteria.",
+                            when {
+                                feedError != null -> feedError
+                                searchQuery.isNotEmpty() -> "We are currently not serving in this location."
+                                else -> "Try adjusting your filters or search criteria."
+                            },
                             color = Color.Gray,
                             fontSize = 14.sp,
                             textAlign = TextAlign.Center
                         )
+                        if (feedError != null) {
+                            TextButton(onClick = { viewModel.loadAllProperties() }) {
+                                Text("Retry", color = BrandGreen)
+                            }
+                        }
                     }
                 }
             } else {
@@ -214,6 +229,22 @@ fun BachelorHomeScreen(
                                 navController.navigate("${UrbanScreens.DetailScreen.name}/${ad.propertyId}")
                             }
                         )
+                    }
+                    // Next page: requested automatically when this footer scrolls into view.
+                    val nextCursor = uiState.nextCursor
+                    if (nextCursor != null) {
+                        item(key = "feed_footer") {
+                            LaunchedEffect(nextCursor) { viewModel.loadMore() }
+                            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                if (uiState.isLoadingMore) {
+                                    CircularProgressIndicator(color = BrandGreen)
+                                } else {
+                                    TextButton(onClick = { viewModel.loadMore() }) {
+                                        Text("Load more", color = BrandGreen)
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -460,11 +491,14 @@ fun FilterBottomSheet(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    listOf("Furnished", "Semi-Furnished", "Unfurnished").forEach { status ->
+                    // Labels stay short; the filter sends the stored value (e.g. "Fully Furnished").
+                    FURNISHING_FILTER_OPTIONS.forEach { option ->
                         FilterChip(
-                            text = status,
-                            isSelected = tempFurnishing == status,
-                            onClick = { tempFurnishing = if (tempFurnishing == status) null else status }
+                            text = option.label,
+                            isSelected = tempFurnishing == option.value,
+                            onClick = {
+                                tempFurnishing = if (tempFurnishing == option.value) null else option.value
+                            }
                         )
                     }
                 }
@@ -708,7 +742,18 @@ fun SavedScreen(
             modifier = Modifier.padding(24.dp)
         )
 
-        if (saved.isEmpty()) {
+        val savedError = uiState.savedError
+        if (saved.isEmpty() && uiState.isSavedLoading) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = BrandGreen)
+            }
+        } else if (saved.isEmpty() && savedError != null) {
+            ErrorRetryState(
+                title = "Couldn't load saved properties",
+                message = savedError,
+                onRetry = { viewModel.refreshSaved() }
+            )
+        } else if (saved.isEmpty()) {
             EmptyState(
                 icon = Icons.Default.FavoriteBorder,
                 title = "No saved properties",
@@ -743,6 +788,7 @@ fun ApplicationsScreen(
     val uiState = viewModel.uiState
     val bookings = uiState.bookings
     val isLoading = uiState.isLoading
+    val bookingsError = uiState.error
 
     Column(
         modifier = Modifier
@@ -763,6 +809,12 @@ fun ApplicationsScreen(
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = BrandGreen)
             }
+        } else if (bookings.isEmpty() && bookingsError != null) {
+            ErrorRetryState(
+                title = "Couldn't load enquiries",
+                message = bookingsError,
+                onRetry = { viewModel.refresh() }
+            )
         } else if (bookings.isEmpty()) {
             EmptyState(
                 icon = Icons.AutoMirrored.Filled.List,
@@ -786,9 +838,10 @@ fun ApplicationsScreen(
 
 @Composable
 fun BookingItem(booking: BachelorBookingUIModel, onCardClick: () -> Unit) {
-    // Bookings are enquiries — there is no owner approval step, so a single badge.
-    val statusColor = BrandGreen
-    val statusLabel = "ENQUIRED"
+    // Real enquiry status from the backend (pending/confirmed/rejected/cancelled/completed).
+    val status = booking.request.status
+    val statusColor = enquiryStatusColor(status)
+    val statusLabel = status.ifBlank { BookingRequest.STATUS_PENDING }.uppercase(Locale.ROOT)
 
     Surface(
         modifier = Modifier
@@ -873,6 +926,12 @@ fun BookingItem(booking: BachelorBookingUIModel, onCardClick: () -> Unit) {
     }
 }
 
+private fun enquiryStatusColor(status: String): Color = when (status) {
+    BookingRequest.STATUS_CONFIRMED, BookingRequest.STATUS_COMPLETED -> BrandGreen
+    BookingRequest.STATUS_REJECTED, BookingRequest.STATUS_CANCELLED -> Color(0xFFD32F2F)
+    else -> Color(0xFFE67E22)
+}
+
 @Composable
 fun ContactInfoRow(icon: ImageVector, text: String) {
     Row(
@@ -921,6 +980,24 @@ fun DetailRow(icon: ImageVector, label: String, value: String) {
                 fontWeight = FontWeight.SemiBold,
                 color = Color(0xFF2C3E50)
             )
+        }
+    }
+}
+
+@Composable
+private fun ErrorRetryState(title: String, message: String, onRetry: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(title, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Color(0xFF2C3E50))
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(message, color = Color.Gray, fontSize = 14.sp, textAlign = TextAlign.Center)
+        TextButton(onClick = onRetry) {
+            Text("Retry", color = BrandGreen)
         }
     }
 }

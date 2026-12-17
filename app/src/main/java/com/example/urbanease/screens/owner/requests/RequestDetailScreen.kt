@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import coil.compose.rememberAsyncImagePainter
+import com.example.urbanease.model.BookingRequest
 import com.example.urbanease.ui.theme.BrandGreen
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -34,8 +35,9 @@ fun RequestDetailScreen(
     requestId: String,
     viewModel: RequestDetailViewModel = hiltViewModel()
 ) {
-    val detail = viewModel.requestDetail.value
-    val isLoading = viewModel.isLoading.value
+    val uiState = viewModel.uiState
+    val detail = uiState.detail
+    val isLoading = uiState.isLoading
 
     LaunchedEffect(requestId) {
         viewModel.loadRequestDetail(requestId)
@@ -105,6 +107,12 @@ fun RequestDetailScreen(
                     fontWeight = FontWeight.Bold
                 )
                 Text("Tenant Inquiry", color = Color.Gray)
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    "Status: ${detail.request.status.replaceFirstChar { it.uppercase() }}",
+                    color = BrandGreen,
+                    fontWeight = FontWeight.SemiBold
+                )
                 
                 Spacer(modifier = Modifier.height(32.dp))
                 
@@ -167,7 +175,110 @@ fun RequestDetailScreen(
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     modifier = Modifier.padding(horizontal = 16.dp)
                 )
+
+                EnquiryActions(
+                    status = detail.request.status,
+                    updatingStatus = uiState.updatingStatus,
+                    error = uiState.error,
+                    onUpdateStatus = viewModel::updateStatus
+                )
+            }
+        } else {
+            Box(
+                Modifier
+                    .padding(padding)
+                    .fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(uiState.error ?: "Enquiry not found", color = Color.Gray)
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Button(
+                        onClick = { viewModel.loadRequestDetail(requestId) },
+                        colors = ButtonDefaults.buttonColors(containerColor = BrandGreen)
+                    ) {
+                        Text("Retry")
+                    }
+                }
             }
         }
+    }
+}
+
+/**
+ * Owner actions allowed by the backend transition table:
+ * pending -> confirmed / rejected, confirmed -> completed.
+ */
+@Composable
+private fun EnquiryActions(
+    status: String,
+    updatingStatus: String?,
+    error: String?,
+    onUpdateStatus: (String) -> Unit
+) {
+    val busy = updatingStatus != null
+    Spacer(modifier = Modifier.height(24.dp))
+
+    if (error != null) {
+        Text(error, color = Color(0xFF991B1B), fontSize = 14.sp)
+        Spacer(modifier = Modifier.height(12.dp))
+    }
+
+    when (status) {
+        BookingRequest.STATUS_PENDING -> {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                OutlinedButton(
+                    onClick = { onUpdateStatus(BookingRequest.STATUS_REJECTED) },
+                    enabled = !busy,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    if (updatingStatus == BookingRequest.STATUS_REJECTED) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    } else {
+                        Text("Reject", color = Color(0xFF991B1B))
+                    }
+                }
+                Button(
+                    onClick = { onUpdateStatus(BookingRequest.STATUS_CONFIRMED) },
+                    enabled = !busy,
+                    colors = ButtonDefaults.buttonColors(containerColor = BrandGreen),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    if (updatingStatus == BookingRequest.STATUS_CONFIRMED) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = Color.White
+                        )
+                    } else {
+                        Text("Accept")
+                    }
+                }
+            }
+        }
+
+        BookingRequest.STATUS_CONFIRMED -> {
+            Button(
+                onClick = { onUpdateStatus(BookingRequest.STATUS_COMPLETED) },
+                enabled = !busy,
+                colors = ButtonDefaults.buttonColors(containerColor = BrandGreen),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                if (busy) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                        color = Color.White
+                    )
+                } else {
+                    Text("Mark completed")
+                }
+            }
+        }
+
+        else -> Unit
     }
 }

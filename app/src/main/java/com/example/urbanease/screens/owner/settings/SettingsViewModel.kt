@@ -4,9 +4,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.urbanease.network.userMessage
 import com.example.urbanease.repository.AuthRepository
 import com.example.urbanease.repository.UserRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
@@ -22,27 +25,20 @@ class SettingsViewModel @Inject constructor(
         loadUserProfile()
     }
 
+    /** `GET /users/me`. */
     fun loadUserProfile() {
-        val userId = authRepository.currentUserId
-        if (userId == null) {
-            uiState = uiState.copy(error = "User not authenticated")
-            return
-        }
-
-        uiState = uiState.copy(isLoading = true)
-        userRepository.getUser(userId) { user ->
-            if (user != null) {
-                uiState = uiState.copy(
-                    user = user,
-                    isLoading = false,
-                    error = null
-                )
-            } else {
-                uiState = uiState.copy(
-                    isLoading = false,
-                    error = "Failed to load user profile"
-                )
-            }
+        uiState = uiState.copy(isLoading = true, error = null)
+        viewModelScope.launch {
+            userRepository.getMe()
+                .onSuccess { user ->
+                    uiState = uiState.copy(user = user, isLoading = false, error = null)
+                }
+                .onFailure { e ->
+                    uiState = uiState.copy(
+                        isLoading = false,
+                        error = e.userMessage("Failed to load user profile")
+                    )
+                }
         }
     }
 

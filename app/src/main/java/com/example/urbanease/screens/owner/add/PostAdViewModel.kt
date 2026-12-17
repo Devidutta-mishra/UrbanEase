@@ -1,20 +1,22 @@
 package com.example.urbanease.screens.owner.add
 
 import android.net.Uri
-import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.urbanease.model.Property
+import com.example.urbanease.network.userMessage
 import com.example.urbanease.repository.AuthRepository
+import com.example.urbanease.repository.ImageTooLargeException
+import com.example.urbanease.repository.ImageUploadRepository
 import com.example.urbanease.repository.PropertyRepository
 import com.example.urbanease.screens.owner.add.form.PropertyField
 import com.example.urbanease.screens.owner.add.form.PropertyFormState
 import com.example.urbanease.screens.owner.add.form.toPropertyFormState
-import com.google.firebase.storage.FirebaseStorage
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.util.UUID
 import javax.inject.Inject
@@ -22,6 +24,7 @@ import javax.inject.Inject
 @HiltViewModel
 class PostAdViewModel @Inject constructor(
     private val propertyRepository: PropertyRepository,
+    private val imageUploadRepository: ImageUploadRepository,
     private val authRepository: AuthRepository
 ) : ViewModel() {
     
@@ -60,145 +63,123 @@ class PostAdViewModel @Inject constructor(
     fun loadPropertyForEdit(propertyId: String) {
         uiState = uiState.copy(isLoading = true, errorMessage = null)
         viewModelScope.launch {
-            try {
-                val property = propertyRepository.getProperty(propertyId)
-                if (property == null) {
-                    uiState = uiState.copy(errorMessage = "Property not found")
-                } else {
-                    loadPropertyIntoForm(property)
+            propertyRepository.getPropertyDetail(propertyId)
+                .onSuccess { detail -> loadPropertyIntoForm(detail.property) }
+                .onFailure { e ->
+                    uiState = uiState.copy(errorMessage = e.userMessage("Couldn't load this property"))
                 }
-            } catch (e: Exception) {
-                uiState = uiState.copy(errorMessage = e.message)
-            } finally {
-                uiState = uiState.copy(isLoading = false)
-            }
+            uiState = uiState.copy(isLoading = false)
         }
     }
 
+    /**
+     * `PUT /properties/{id}`. The backend decides whether the edit is resubmitted for
+     * verification; [onSuccess] receives the stored property and that flag.
+     */
     fun updateEditedProperty(
-        onSuccess: (Property) -> Unit,
-        onFailure: (Exception) -> Unit
+        onSuccess: (Property, Boolean) -> Unit,
+        onFailure: (String) -> Unit
     ) {
         val original = editingProperty ?: return
         if (!validateForm(requireLocation = true)) {
             uiState = uiState.copy(errorMessage = "Please fill in all fields")
             return
         }
+        if (uiState.isLoading) return
 
         uiState = uiState.copy(isLoading = true, errorMessage = null)
         viewModelScope.launch {
-            try {
-                val savedProperty = propertyRepository.updateOwnerProperty(createUpdatedProperty(original))
-                editingProperty = savedProperty
-                formState = savedProperty.toPropertyFormState()
-                uiState = uiState.copy(isLoading = false)
-                onSuccess(savedProperty)
-            } catch (e: Exception) {
-                uiState = uiState.copy(isLoading = false, errorMessage = e.message)
-                onFailure(e)
-            }
+            propertyRepository.updateProperty(original.propertyId, createUpdatedProperty(original))
+                .onSuccess { result ->
+                    editingProperty = result.property
+                    formState = result.property.toPropertyFormState()
+                    uiState = uiState.copy(isLoading = false)
+                    onSuccess(result.property, result.resubmitted)
+                }
+                .onFailure { e ->
+                    val message = e.userMessage("Unable to update property")
+                    uiState = uiState.copy(isLoading = false, errorMessage = message)
+                    onFailure(message)
+                }
         }
     }
 
     fun addImage(uri: Uri) {
         val currentImages = uiState.selectedImages.toMutableList()
         currentImages.add(uri)
-        uiState = uiState.copy(selectedImages = currentImages)
+        onImagesChanged(currentImages)
     }
 
     fun removeImage(uri: Uri) {
         val currentImages = uiState.selectedImages.toMutableList()
         currentImages.remove(uri)
-        uiState = uiState.copy(selectedImages = currentImages)
+        onImagesChanged(currentImages)
     }
 
-    private fun uploadImages(onSuccess: (List<String>) -> Unit, onFailure: (Exception) -> Unit) {
-
-        if (uiState.selectedImages.isEmpty()) {
-            onSuccess(emptyList())
-            return
-        }
-
-        val imageUrls = mutableListOf<String>()
-        var uploadCount = 0
-        var hasFailed = false
-
-        uiState.selectedImages.forEach { uri ->
-            val fileName = "images/${UUID.randomUUID()}.jpg"
-            val ref = FirebaseStorage.getInstance().reference.child(fileName)
-
-            Log.d("FirebaseStorage", "Starting upload: $fileName")
-
-            ref.putFile(uri)
-                .addOnSuccessListener { _ ->
-                    ref.downloadUrl.addOnSuccessListener { downloadUrl ->
-                        imageUrls.add(downloadUrl.toString())
-                        uploadCount++
-                        Log.d("FirebaseStorage", "Successfully uploaded: $fileName")
-                        if (uploadCount == uiState.selectedImages.size && !hasFailed) {
-                            onSuccess(imageUrls)
-                        }
-                    }
-                }
-                .addOnFailureListener { e ->
-                    if (!hasFailed) {
-                        hasFailed = true
-                        Log.e("FirebaseStorage", "Upload failed for $fileName", e)
-                        onFailure(e)
-                    }
-                }
-        }
+    private fun onImagesChanged(images: List<Uri>) {
+        uiState = uiState.copy(selectedImages = images)
+        // Uploaded paths are index-based under the draft's propertyId and Storage is create-only,
+        // so a different selection starts over with a fresh propertyId.
+        resetDraftUpload()
     }
 
+    private fun resetDraftUpload() {
+        draftPropertyId = null
+        uploadedImageUrls.clear()
+    }
+
+    // Stable across retries of one submission: it is the Storage folder and the Idempotency-Key.
+    private var draftPropertyId: String? = null
+    private val uploadedImageUrls = mutableMapOf<Int, String>()
+
+    /**
+     * Uploads the photos (in selection order) to `properties/{uid}/{propertyId}/{index}.jpg`,
+     * then creates the listing with `POST /properties` and `Idempotency-Key: <propertyId>`.
+     * A retry after a failure reuses the propertyId and the photos already uploaded.
+     */
     fun postAdToFirestore(
         onSuccess: () -> Unit,
         onFailure: (Exception) -> Unit
     ) {
-        val currentUserId = authRepository.currentUserId
-        if (currentUserId == null) {
+        if (authRepository.currentUserId == null) {
             uiState = uiState.copy(errorMessage = "User not authenticated")
             return
         }
+        if (uiState.isLoading) return
 
-        val userId = currentUserId
-        val propertyId = UUID.randomUUID().toString()
+        val propertyId = draftPropertyId ?: UUID.randomUUID().toString().also { draftPropertyId = it }
+        val images = uiState.selectedImages
 
         uiState = uiState.copy(isLoading = true, errorMessage = null)
-
-        uploadImages(
-            onSuccess = { urls ->
-                val adWithDetails = uiState.ad.copy(
-                    ownerId = userId,
-                    propertyId = propertyId,
-                    imageUrls = urls,
-                    approvalStatus = Property.APPROVAL_PENDING,
-                    propertyStatus = Property.PROPERTY_AVAILABLE,
-                    createdAt = System.currentTimeMillis()
-                )
-
-                viewModelScope.launch {
-                    try {
-                        propertyRepository.createProperty(adWithDetails)
-                        uiState = uiState.copy(isLoading = false)
-                        onSuccess()
-                    } catch (e: Exception) {
-                        uiState = uiState.copy(
-                            isLoading = false,
-                            errorMessage = "Firestore Error: ${e.message}"
-                        )
-                        Log.e("Firestore", "Error saving ad", e)
-                        onFailure(e)
-                    }
+        viewModelScope.launch {
+            val imageUrls = try {
+                imageUploadRepository.uploadPropertyImages(propertyId, images, uploadedImageUrls)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val message = if (e is ImageTooLargeException) {
+                    e.message ?: "Photo is too large"
+                } else {
+                    "Couldn't upload photos. Check your connection and try again."
                 }
-            },
-            onFailure = { e ->
-                uiState = uiState.copy(
-                    isLoading = false,
-                    errorMessage = "Storage Error: ${e.message}. Check if Firebase Storage is enabled."
-                )
-                Log.e("FirebaseStorage", "Upload images failed", e)
+                uiState = uiState.copy(isLoading = false, errorMessage = message)
                 onFailure(e)
+                return@launch
             }
-        )
+
+            propertyRepository.createProperty(propertyId, uiState.ad.copy(imageUrls = imageUrls))
+                .onSuccess {
+                    resetDraftUpload()
+                    uiState = uiState.copy(isLoading = false)
+                    onSuccess()
+                }
+                .onFailure { e ->
+                    uiState = uiState.copy(
+                        isLoading = false,
+                        errorMessage = e.userMessage("Couldn't publish your listing. Please try again.")
+                    )
+                    onFailure(e as? Exception ?: Exception(e))
+                }
+        }
     }
 }

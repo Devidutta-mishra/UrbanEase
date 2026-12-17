@@ -1,142 +1,68 @@
 package com.example.urbanease.screens.admin
 
-import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.urbanease.model.Property
+import com.example.urbanease.network.userMessage
+import com.example.urbanease.repository.AdminRepository
 import com.example.urbanease.repository.AuthRepository
-import com.example.urbanease.repository.PropertyRepository
-import com.example.urbanease.repository.UserRepository
-import com.google.firebase.firestore.ListenerRegistration
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+/**
+ * Admin dashboard: `GET /admin/stats` + `GET /admin/properties?queue=...`.
+ * The backend enforces the admin role. Data is not live, so the screen refreshes on entry.
+ */
 @HiltViewModel
 class AdminHomeViewModel @Inject constructor(
-    private val propertyRepository: PropertyRepository,
-    private val userRepository: UserRepository,
+    private val adminRepository: AdminRepository,
     private val authRepository: AuthRepository
 ) : ViewModel() {
-    
+
     var uiState by mutableStateOf(AdminHomeUiState())
         private set
 
-    private var propertiesListener: ListenerRegistration? = null
-    private var usersListener: ListenerRegistration? = null
+    private var loadJob: Job? = null
 
-    init {
-        checkAdminRoleAndFetch()
-    }
+    fun refresh() {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            uiState = uiState.copy(isLoading = true, error = null)
+            val statsCall = async { adminRepository.getStats() }
+            val propertiesCall = async { adminRepository.getProperties(queueFor(uiState.selectedFilter)) }
+            val stats = statsCall.await()
+            val properties = propertiesCall.await()
 
-    private fun checkAdminRoleAndFetch() {
-        val currentUserId = authRepository.currentUserId
-        if (currentUserId == null) {
-            Log.e("AdminHomeVM", "No user logged in")
-            return
-        }
-
-        uiState = uiState.copy(isLoading = true)
-        userRepository.getUser(currentUserId) { user ->
-            if (user?.role == "admin") {
-                uiState = uiState.copy(isAdmin = true)
-                Log.d("AdminHomeVM", "Admin verified. Fetching data...")
-                fetchAllData()
-            } else {
-                uiState = uiState.copy(isAdmin = false, isLoading = false)
-                Log.e("AdminHomeVM", "Unauthorized: User is not an admin. Role: ${user?.role}")
-            }
-        }
-    }
-
-    private fun fetchAllData() {
-        // Listen to all properties
-        propertiesListener?.remove()
-        propertiesListener = propertyRepository.listenToAllProperties { fetchedProperties ->
-            uiState = uiState.copy(properties = fetchedProperties, isLoading = false)
-        }
-
-        // Listen to all users to filter owners and bachelors
-        usersListener?.remove()
-        usersListener = userRepository.listenToAllUsers { allUsers ->
+            val error = (stats.exceptionOrNull() ?: properties.exceptionOrNull())
+                ?.userMessage("Couldn't load the dashboard")
             uiState = uiState.copy(
-                owners = allUsers.filter { it.role == "owner" },
-                bachelors = allUsers.filter { it.role == "bachelor" }
+                stats = stats.getOrNull() ?: uiState.stats,
+                properties = properties.getOrNull()?.items ?: uiState.properties,
+                isLoading = false,
+                error = error
             )
         }
     }
 
-    fun approveProperty(propertyId: String) = moderate(propertyId) {
-        propertyRepository.approveProperty(propertyId)
-        patchModeration(propertyId, Property.APPROVAL_APPROVED, "", emptyList())
-    }
-
-    fun rejectProperty(propertyId: String, reason: String) = moderate(propertyId) {
-        propertyRepository.rejectProperty(propertyId, reason)
-        patchModeration(propertyId, Property.APPROVAL_REJECTED, reason, emptyList())
-    }
-
-    fun requestPropertyChanges(propertyId: String, comment: String, fields: List<String>) =
-        moderate(propertyId) {
-            propertyRepository.requestPropertyChanges(propertyId, comment, fields)
-            patchModeration(propertyId, Property.APPROVAL_CHANGES_REQUESTED, comment, fields)
-        }
-
-    fun archiveProperty(propertyId: String) = moderate(propertyId) {
-        propertyRepository.archiveProperty(propertyId)
-        patchModeration(propertyId, Property.APPROVAL_ARCHIVED, "", emptyList())
-    }
-
-    fun hideProperty(propertyId: String) = moderate(propertyId) {
-        propertyRepository.hideProperty(propertyId)
-    }
-
-    fun unhideProperty(propertyId: String) = moderate(propertyId) {
-        propertyRepository.unhideProperty(propertyId)
-    }
-
-    private fun moderate(propertyId: String, action: suspend () -> Unit) {
-        if (!uiState.isAdmin) return
-        viewModelScope.launch {
-            try {
-                action()
-            } catch (e: Exception) {
-                Log.e("AdminHomeVM", "Moderation failed for $propertyId: ${e.message}", e)
-            }
-        }
-    }
-
-    private fun patchModeration(
-        propertyId: String,
-        approvalStatus: String,
-        adminComment: String,
-        requestedChangeFields: List<String>
-    ) {
-        uiState = uiState.copy(
-            properties = uiState.properties.map {
-                if (it.propertyId == propertyId) {
-                    it.copy(
-                        approvalStatus = approvalStatus,
-                        adminComment = adminComment,
-                        requestedChangeFields = requestedChangeFields
-                    )
-                } else {
-                    it
-                }
-            }
-        )
+    fun onFilterSelected(filter: String) {
+        if (filter == uiState.selectedFilter) return
+        uiState = uiState.copy(selectedFilter = filter, properties = emptyList())
+        refresh()
     }
 
     fun logout() {
         authRepository.logout()
     }
 
-    override fun onCleared() {
-        super.onCleared()
-        propertiesListener?.remove()
-        usersListener?.remove()
+    private fun queueFor(filter: String): String = when (filter) {
+        "Pending" -> "pending"
+        "Approved" -> "approved"
+        "Rejected" -> "rejected"
+        else -> "all"
     }
 }

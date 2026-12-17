@@ -7,22 +7,27 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.urbanease.model.BookingRequest
 import com.example.urbanease.model.MUser
-import com.example.urbanease.model.Property
+import com.example.urbanease.network.PropertySummaryDto
+import com.example.urbanease.network.userMessage
 import com.example.urbanease.repository.AuthRepository
+import com.example.urbanease.repository.EnquiryRepository
 import com.example.urbanease.repository.PropertyRepository
 import com.google.firebase.firestore.ListenerRegistration
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class RequestWithDetails(
     val request: BookingRequest,
     val user: MUser?,
-    val property: Property?
+    val property: PropertySummaryDto?
 )
 
 @HiltViewModel
 class RequestsViewModel @Inject constructor(
+    private val enquiryRepository: EnquiryRepository,
     private val propertyRepository: PropertyRepository,
     private val authRepository: AuthRepository
 ) : ViewModel() {
@@ -30,55 +35,52 @@ class RequestsViewModel @Inject constructor(
     var uiState by mutableStateOf(RequestsUiState())
         private set
 
-    private var requestsListener: ListenerRegistration? = null
+    private var changesListener: ListenerRegistration? = null
+    private var refreshJob: Job? = null
 
     init {
-        loadRequests()
+        val ownerId = authRepository.currentUserId
+        if (ownerId != null) {
+            uiState = uiState.copy(isLoading = true)
+            // Change signal only (also fires once on attach); data comes from GET /enquiries/received.
+            changesListener = propertyRepository.listenToRequestChangesForOwner(ownerId) {
+                scheduleRefresh(debounce = true)
+            }
+            scheduleRefresh(debounce = true)
+        }
     }
 
     fun loadRequests() {
-        val ownerId = authRepository.currentUserId ?: return
-        uiState = uiState.copy(isLoading = true)
+        scheduleRefresh(debounce = false)
+    }
 
-        requestsListener?.remove()
-        requestsListener = propertyRepository.listenToRequestsForOwner(ownerId) { ownerRequests ->
-            viewModelScope.launch {
-                try {
-                    val bookingRequests = ownerRequests
-                        .filterNot { it.status == "viewed" }
-                        .sortedByDescending { it.appliedAt }
-
-                    val userIds = bookingRequests.map { it.bachelorId }
-                        .filter { it.isNotBlank() }
-                        .distinct()
-                    val propertyIds = bookingRequests.map { it.propertyId }
-                        .filter { it.isNotBlank() }
-                        .distinct()
-
-                    val users = propertyRepository.getUsersByIds(userIds)
-                    val properties = propertyRepository.getPropertiesByIds(propertyIds)
-
+    private fun scheduleRefresh(debounce: Boolean) {
+        refreshJob?.cancel()
+        refreshJob = viewModelScope.launch {
+            if (debounce) delay(REFRESH_DEBOUNCE_MS)
+            uiState = uiState.copy(isLoading = uiState.requests.isEmpty(), errorMessage = null)
+            enquiryRepository.getReceivedEnquiries()
+                .onSuccess { items ->
                     uiState = uiState.copy(
-                        requests = bookingRequests.map { request ->
-                            RequestWithDetails(
-                                request = request,
-                                user = users[request.bachelorId],
-                                property = properties[request.propertyId]
-                            )
-                        },
-                        errorMessage = null
+                        requests = items.map { RequestWithDetails(it.enquiry, it.bachelor, it.property) },
+                        isLoading = false
                     )
-                } catch (e: Exception) {
-                    uiState = uiState.copy(errorMessage = e.message ?: "Unable to load bookings")
-                } finally {
-                    uiState = uiState.copy(isLoading = false)
                 }
-            }
+                .onFailure { e ->
+                    uiState = uiState.copy(
+                        isLoading = false,
+                        errorMessage = e.userMessage("Unable to load bookings")
+                    )
+                }
         }
     }
 
     override fun onCleared() {
         super.onCleared()
-        requestsListener?.remove()
+        changesListener?.remove()
+    }
+
+    private companion object {
+        const val REFRESH_DEBOUNCE_MS = 400L
     }
 }

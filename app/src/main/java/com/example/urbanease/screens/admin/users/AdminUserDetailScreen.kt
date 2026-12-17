@@ -67,7 +67,7 @@ fun AdminUserDetailScreen(
             user == null -> Box(
                 Modifier.fillMaxSize().padding(padding),
                 contentAlignment = Alignment.Center
-            ) { Text("User not found.", color = TextGrey) }
+            ) { Text(uiState.error ?: "User not found.", color = TextGrey) }
 
             else -> LazyColumn(
                 modifier = Modifier
@@ -124,6 +124,7 @@ fun AdminUserDetailScreen(
                 item {
                     Button(
                         onClick = { viewModel.setSuspended(!user.suspended) },
+                        enabled = !uiState.isUpdating,
                         modifier = Modifier.fillMaxWidth().height(50.dp),
                         shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(

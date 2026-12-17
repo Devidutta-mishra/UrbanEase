@@ -1,6 +1,5 @@
 package com.example.urbanease.screens.splash
 
-import android.util.Log
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -29,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.example.urbanease.navigation.UrbanScreens
+import com.example.urbanease.navigation.navigateToRoleHome
 import com.example.urbanease.ui.theme.BrandGreen
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -38,8 +38,6 @@ fun SplashScreen(
     navController: NavController,
     viewModel: SplashViewModel = hiltViewModel(),
 ) {
-    Log.d("SplashScreen", "Rendering SplashScreen")
-
     val scale = remember {
         Animatable(0.5f)
     }
@@ -48,11 +46,8 @@ fun SplashScreen(
     var showProgressBar by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        Log.d("UrbanEase_Debug", "SplashScreen: LaunchedEffect started")
-        
-        // Start animation in a separate coroutine to not block the role fetching
+        // Start animation in a separate coroutine to not block the session check
         launch {
-            Log.d("UrbanEase_Debug", "SplashScreen: Animation starting")
             scale.animateTo(
                 targetValue = 1f,
                 animationSpec = spring(
@@ -60,26 +55,12 @@ fun SplashScreen(
                     stiffness = Spring.StiffnessLow
                 )
             )
-            Log.d("UrbanEase_Debug", "SplashScreen: Animation completed")
         }
 
         delay(1000L) // Give a little time for splash feel
 
-        Log.d("UrbanEase_Debug", "SplashScreen: Calling viewModel.getCurrentUserRole")
-        viewModel.getCurrentUserRole { role ->
-            Log.d("UrbanEase_Debug", "SplashScreen: Role callback received with role: $role")
-            
-            val destination = when (role) {
-                "bachelor" -> UrbanScreens.BachelorScreen.name
-                "owner" -> UrbanScreens.OwnerScreen.name
-                "admin" -> UrbanScreens.AdminScreen.name
-                else -> UrbanScreens.LoginScreen.name
-            }
-
-            Log.d("UrbanEase_Debug", "SplashScreen: Navigating to $destination")
-            navController.navigate(destination) {
-                popUpTo(UrbanScreens.SplashScreen.name) { inclusive = true }
-            }
+        viewModel.resolveRole { role ->
+            navController.navigateToRoleHome(role, popUpToRoute = UrbanScreens.SplashScreen.name)
             loading = false
         }
     }

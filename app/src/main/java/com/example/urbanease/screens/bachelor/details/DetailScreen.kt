@@ -107,13 +107,14 @@ fun DetailScreen(
         }
     } else if (ad == null) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("Property not found")
+            Text(uiState.error ?: "Property not found")
         }
     } else {
         val property = ad
         val isApplied = existingRequest != null
+        // Presentational only (disables the button); the backend decides on POST.
         val canBook = (property.approvalStatus == Property.APPROVAL_APPROVED) &&
-            (property.propertyStatus == Property.PROPERTY_AVAILABLE)
+            (property.propertyStatus in Property.BOOKABLE_STATUSES)
         var galleryIndex by remember { mutableStateOf<Int?>(null) }
 
         galleryIndex?.let { index ->
@@ -366,13 +367,8 @@ fun DetailScreen(
                         existingRating = viewModel.myReview?.rating ?: 0,
                         existingComment = viewModel.myReview?.comment ?: "",
                         onSubmit = { rating, comment ->
-                            viewModel.submitReview(rating, comment) { success ->
-                                Toast.makeText(
-                                    context,
-                                    if (success) "Review submitted"
-                                    else "Couldn't submit review. Check your connection or permissions.",
-                                    Toast.LENGTH_LONG
-                                ).show()
+                            viewModel.submitReview(rating, comment) { _, message ->
+                                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
                             }
                         }
                     )
@@ -989,5 +985,5 @@ private fun bookingMessage(result: BookingResult): String = when (result) {
     BookingResult.PropertyUnavailable -> "This property is no longer available"
     BookingResult.PropertyNotFound -> "This property no longer exists"
     BookingResult.NotAuthenticated -> "Please sign in to book this property"
-    is BookingResult.Failure -> "Failed to apply. Please try again"
+    is BookingResult.Failure -> result.message ?: "Failed to apply. Please try again"
 }

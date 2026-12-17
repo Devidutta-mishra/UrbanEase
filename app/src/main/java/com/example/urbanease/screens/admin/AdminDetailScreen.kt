@@ -37,12 +37,13 @@ import java.util.Locale
 fun AdminDetailScreen(
     navController: NavController,
     propertyId: String,
-    viewModel: AdminHomeViewModel = hiltViewModel()
+    viewModel: AdminDetailViewModel = hiltViewModel()
 ) {
-    val property = viewModel.uiState.properties.find { it.propertyId == propertyId }
-    val owner = property?.let { current ->
-        viewModel.uiState.owners.find { it.userId == current.ownerId }
-    }
+    val uiState = viewModel.uiState
+    val property = uiState.property
+    val owner = uiState.owner
+
+    LaunchedEffect(propertyId) { viewModel.load(propertyId) }
 
     Scaffold(
         containerColor = BackgroundLight,
@@ -71,7 +72,25 @@ fun AdminDetailScreen(
             )
         }
     ) { padding ->
-        if (property != null) {
+        if (property == null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding),
+                contentAlignment = Alignment.Center
+            ) {
+                if (uiState.isLoading) {
+                    CircularProgressIndicator(color = PrimaryTeal)
+                } else {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(uiState.error ?: "Listing not found", color = TextGrey)
+                        TextButton(onClick = { viewModel.load(propertyId) }) {
+                            Text("Retry", color = PrimaryTeal)
+                        }
+                    }
+                }
+            }
+        } else {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -226,6 +245,18 @@ fun AdminDetailScreen(
                 OwnerInfoCard(owner = owner, ownerId = property.ownerId)
 
                 Spacer(modifier = Modifier.height(16.dp))
+
+                uiState.error?.let { message ->
+                    Text(message, color = StatusRejectedText, fontSize = 13.sp)
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+                if (uiState.isModerating) {
+                    LinearProgressIndicator(
+                        modifier = Modifier.fillMaxWidth(),
+                        color = PrimaryTeal
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
 
                 AdminModerationPanel(
                     property = property,

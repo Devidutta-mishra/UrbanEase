@@ -4,69 +4,103 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.example.urbanease.model.MUser
-import com.example.urbanease.repository.UserRepository
-import com.google.firebase.firestore.ListenerRegistration
+import com.example.urbanease.network.userMessage
+import com.example.urbanease.repository.AdminRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class AdminUsersUiState(
     val users: List<MUser> = emptyList(),
     val isLoading: Boolean = false,
     val searchQuery: String = "",
-    val roleFilter: String = "All"
+    val roleFilter: String = "All",
+    val error: String? = null
 )
 
+/** `GET /admin/users?role=&q=` (server excludes admins and sorts by name). */
 @HiltViewModel
 class AdminUsersViewModel @Inject constructor(
-    private val userRepository: UserRepository
+    private val adminRepository: AdminRepository
 ) : ViewModel() {
 
     var uiState by mutableStateOf(AdminUsersUiState(isLoading = true))
         private set
 
-    private var usersListener: ListenerRegistration? = null
+    private var loadJob: Job? = null
 
-    init {
-        usersListener = userRepository.listenToAllUsers { users ->
+    /** Filtering happens on the server; kept as a property so the screen is unchanged. */
+    val filteredUsers: List<MUser>
+        get() = uiState.users
+
+    fun refresh() {
+        load(debounce = false)
+    }
+
+    fun onSearchQueryChanged(query: String) {
+        uiState = uiState.copy(searchQuery = query)
+        load(debounce = true)
+    }
+
+    fun onRoleFilterChanged(filter: String) {
+        if (filter == uiState.roleFilter) return
+        uiState = uiState.copy(roleFilter = filter)
+        load(debounce = false)
+    }
+
+    private fun load(debounce: Boolean) {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            if (debounce) delay(SEARCH_DEBOUNCE_MS)
+            uiState = uiState.copy(isLoading = uiState.users.isEmpty(), error = null)
+            val role = when (uiState.roleFilter) {
+                "Owners" -> "owner"
+                "Bachelors" -> "bachelor"
+                else -> null
+            }
+            val query = uiState.searchQuery.trim().takeIf { it.isNotEmpty() }
+
+            val users = mutableListOf<MUser>()
+            var cursor: String? = null
+            var error: Throwable? = null
+            for (pageIndex in 0 until MAX_PAGES) {
+                val page = adminRepository.getUsers(role, query, cursor, limit = PAGE_SIZE)
+                    .getOrElse { error = it; null } ?: break
+                users += page.items
+                cursor = page.nextCursor ?: break
+            }
+
             uiState = uiState.copy(
-                users = users.filter { it.role == "owner" || it.role == "bachelor" },
-                isLoading = false
+                users = if (error == null) users else uiState.users,
+                isLoading = false,
+                error = error?.userMessage("Couldn't load users")
             )
         }
     }
 
-    val filteredUsers: List<MUser>
-        get() {
-            var result = uiState.users
-            when (uiState.roleFilter) {
-                "Owners" -> result = result.filter { it.role == "owner" }
-                "Bachelors" -> result = result.filter { it.role == "bachelor" }
-            }
-            if (uiState.searchQuery.isNotBlank()) {
-                val q = uiState.searchQuery.trim()
-                result = result.filter {
-                    it.displayName.contains(q, ignoreCase = true) ||
-                        it.email.contains(q, ignoreCase = true)
-                }
-            }
-            return result.sortedBy { it.displayName.lowercase() }
-        }
-
-    fun onSearchQueryChanged(query: String) {
-        uiState = uiState.copy(searchQuery = query)
-    }
-
-    fun onRoleFilterChanged(filter: String) {
-        uiState = uiState.copy(roleFilter = filter)
-    }
-
+    /** `PATCH /admin/users/{uid}`; the row is replaced with the server's user, then the list refreshes. */
     fun setSuspended(userId: String, suspended: Boolean) {
-        userRepository.setUserSuspended(userId, suspended) { /* listener updates the list */ }
+        viewModelScope.launch {
+            adminRepository.setSuspended(userId, suspended)
+                .onSuccess { updated ->
+                    uiState = uiState.copy(
+                        users = uiState.users.map { if (it.userId == updated.userId) updated else it }
+                    )
+                    refresh()
+                }
+                .onFailure { e ->
+                    uiState = uiState.copy(error = e.userMessage("Couldn't update this account"))
+                }
+        }
     }
 
-    override fun onCleared() {
-        super.onCleared()
-        usersListener?.remove()
+    private companion object {
+        const val SEARCH_DEBOUNCE_MS = 300L
+        const val PAGE_SIZE = 50
+        const val MAX_PAGES = 5
     }
 }

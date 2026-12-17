@@ -15,6 +15,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -39,6 +40,9 @@ fun AdminUsersScreen(
     val uiState = viewModel.uiState
     val users = viewModel.filteredUsers
     val roles = listOf("All", "Owners", "Bachelors")
+
+    // Not live data: refresh whenever the screen is shown (e.g. back from a user's details).
+    LaunchedEffect(Unit) { viewModel.refresh() }
 
     Scaffold(
         containerColor = BackgroundLight,
@@ -118,13 +122,19 @@ fun AdminUsersScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
 
+            val listError = uiState.error
+            if (listError != null && users.isNotEmpty()) {
+                Text(listError, color = Color(0xFFC62828), fontSize = 13.sp)
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+
             if (uiState.isLoading) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(color = PrimaryTeal)
                 }
             } else if (users.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("No users found.", color = TextGrey)
+                    Text(uiState.error ?: "No users found.", color = TextGrey)
                 }
             } else {
                 LazyColumn(

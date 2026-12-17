@@ -1,11 +1,13 @@
 package com.example.urbanease.repository
 
-import android.util.Log
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/** Firebase Authentication only (identity). Profiles, roles and suspension live in the backend. */
 @Singleton
 class AuthRepository @Inject constructor(
     private val auth: FirebaseAuth
@@ -16,60 +18,41 @@ class AuthRepository @Inject constructor(
     val currentUser: FirebaseUser?
         get() = auth.currentUser
 
-    fun login(
-        email: String,
-        password: String,
-        onResult: (Result<String>) -> Unit
-    ) {
-        auth.signInWithEmailAndPassword(email, password)
-            .addOnCompleteListener { task ->
-                if (task.isSuccessful) {
-                    val userId = task.result?.user?.uid ?: currentUserId
-                    if (userId != null) {
-                        Log.d(TAG, "Login successful for userId: $userId")
-                        onResult(Result.success(userId))
-                    } else {
-                        Log.w(TAG, "Login completed without an authenticated user")
-                        onResult(Result.failure(IllegalStateException("Unable to determine current user")))
-                    }
-                } else {
-                    val exception = task.exception ?: Exception("Login failed")
-                    Log.w(TAG, "Login failed", exception)
-                    onResult(Result.failure(exception))
-                }
-            }
+    suspend fun login(email: String, password: String): Result<String> = authCall {
+        auth.signInWithEmailAndPassword(email, password).await().user?.uid
     }
 
-    fun signup(
-        email: String,
-        password: String,
-        onResult: (Result<String>) -> Unit
-    ) {
-        auth.createUserWithEmailAndPassword(email, password)
-            .addOnCompleteListener { task ->
-                if (task.isSuccessful) {
-                    val userId = task.result?.user?.uid ?: currentUserId
-                    if (userId != null) {
-                        Log.d(TAG, "Signup successful for userId: $userId")
-                        onResult(Result.success(userId))
-                    } else {
-                        Log.w(TAG, "Signup completed without an authenticated user")
-                        onResult(Result.failure(IllegalStateException("Unable to determine current user")))
-                    }
-                } else {
-                    val exception = task.exception ?: Exception("Signup failed")
-                    Log.w(TAG, "Signup failed", exception)
-                    onResult(Result.failure(exception))
-                }
-            }
+    suspend fun signup(email: String, password: String): Result<String> = authCall {
+        auth.createUserWithEmailAndPassword(email, password).await().user?.uid
+    }
+
+    /** Forces a new ID token, e.g. after the backend changed the user's custom claims. */
+    suspend fun refreshIdToken() {
+        try {
+            auth.currentUser?.getIdToken(true)?.await()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Non-fatal: the OkHttp authenticator refreshes on the next 401 anyway.
+        }
     }
 
     fun logout() {
         auth.signOut()
-        Log.d(TAG, "User signed out")
     }
 
-    private companion object {
-        const val TAG = "AuthRepository"
+    private suspend fun authCall(block: suspend () -> String?): Result<String> {
+        return try {
+            val uid = block() ?: auth.currentUser?.uid
+            if (uid != null) {
+                Result.success(uid)
+            } else {
+                Result.failure(IllegalStateException("Unable to determine current user"))
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
     }
 }

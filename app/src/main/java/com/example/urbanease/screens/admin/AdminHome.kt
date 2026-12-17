@@ -39,6 +39,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -46,6 +47,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -82,9 +84,12 @@ import com.example.urbanease.ui.theme.TextGrey
 @Composable
 fun AdminHome(navController: NavHostController, viewModel: AdminHomeViewModel = hiltViewModel()) {
     val uiState = viewModel.uiState
-    var selectedFilter by remember { mutableStateOf("All") }
+    val selectedFilter = uiState.selectedFilter
     var showLogoutDialog by remember { mutableStateOf(false) }
     val filters = listOf("All", "Pending", "Approved", "Rejected")
+
+    // Admin data is fetched, not live: refresh every time the dashboard is shown.
+    LaunchedEffect(Unit) { viewModel.refresh() }
 
     Scaffold(
         containerColor = BackgroundLight,
@@ -143,30 +148,27 @@ fun AdminHome(navController: NavHostController, viewModel: AdminHomeViewModel = 
                     StatsCard(
                         icon = Icons.Default.Groups,
                         title = "Total Owners",
-                        value = uiState.owners.size.toString(),
+                        value = uiState.stats?.owners?.toString() ?: "–",
                         badge = "+12%",
                         iconBg = Color(0xFFE0F2F1)
                     )
                     StatsCard(
                         icon = Icons.Default.Person,
                         title = "Total Bachelors",
-                        value = uiState.bachelors.size.toString(),
+                        value = uiState.stats?.bachelors?.toString() ?: "–",
                         badge = "+5%",
                         iconBg = Color(0xFFE3F2FD)
                     )
                     StatsCard(
                         icon = Icons.Default.Home,
                         title = "Total Listings",
-                        value = uiState.properties.size.toString(),
+                        value = uiState.stats?.totalProperties?.toString() ?: "–",
                         iconBg = Color(0xFFE8F5E9)
                     )
                     StatsCard(
                         icon = Icons.Default.PendingActions,
                         title = "Pending Review",
-                        value = uiState.properties.count {
-                            it.approvalStatus == Property.APPROVAL_PENDING ||
-                                it.approvalStatus == Property.APPROVAL_UNDER_REVIEW
-                        }.toString(),
+                        value = uiState.stats?.pendingProperties?.toString() ?: "–",
                         iconBg = Color(0xFFFFF3E0)
                     )
                 }
@@ -203,27 +205,41 @@ fun AdminHome(navController: NavHostController, viewModel: AdminHomeViewModel = 
                     FilterChips(
                         filters = filters,
                         selectedFilter = selectedFilter,
-                        onFilterSelected = { selectedFilter = it }
+                        onFilterSelected = { viewModel.onFilterSelected(it) }
                     )
                 }
             }
 
-            // Property List — acts as the admin review queue, filtered by approval status.
-            val filteredProperties = when (selectedFilter) {
-                "Pending" -> uiState.properties.filter {
-                    it.approvalStatus == Property.APPROVAL_PENDING ||
-                        it.approvalStatus == Property.APPROVAL_UNDER_REVIEW
-                }
-                "Approved" -> uiState.properties.filter {
-                    it.approvalStatus == Property.APPROVAL_APPROVED
-                }
-                "Rejected" -> uiState.properties.filter {
-                    it.approvalStatus == Property.APPROVAL_REJECTED
-                }
-                else -> uiState.properties
-            }.sortedByDescending { it.submittedAt }
+            // Property List — the admin review queue, filtered server-side (newest first).
+            val filteredProperties = uiState.properties
+            val loadError = uiState.error
 
-            if (filteredProperties.isEmpty()) {
+            if (loadError != null) {
+                item {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(loadError, color = Color(0xFF991B1B), fontSize = 14.sp)
+                        TextButton(onClick = { viewModel.refresh() }) {
+                            Text("Retry", color = PrimaryTeal)
+                        }
+                    }
+                }
+            }
+
+            if (uiState.isLoading && filteredProperties.isEmpty()) {
+                item {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 40.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(color = PrimaryTeal)
+                    }
+                }
+            } else if (filteredProperties.isEmpty() && loadError == null) {
                 item {
                     Box(
                         modifier = Modifier
@@ -240,7 +256,7 @@ fun AdminHome(navController: NavHostController, viewModel: AdminHomeViewModel = 
                 }
             }
 
-            items(filteredProperties.take(20)) { ad ->
+            items(filteredProperties) { ad ->
                 ListingCard(
                     ad = ad,
                     onClick = {

@@ -65,6 +65,7 @@ import com.example.urbanease.ui.theme.BrandGreen
 import androidx.navigation.NavController
 import com.example.urbanease.R
 import com.example.urbanease.navigation.UrbanScreens
+import com.example.urbanease.navigation.navigateToRoleHome
 
 @Composable
 fun LoginScreen(
@@ -80,11 +81,7 @@ fun LoginScreen(
             uiState = uiState,
             onSignIn = { email, password ->
                 viewModel.signInWithEmailAndPassword(email, password) { role ->
-                    when (role) {
-                        "owner" -> navController.navigate(UrbanScreens.OwnerScreen.name)
-                        "admin" -> navController.navigate(UrbanScreens.AdminScreen.name)
-                        else -> navController.navigate(UrbanScreens.BachelorScreen.name)
-                    }
+                    navController.navigateToRoleHome(role, popUpToRoute = UrbanScreens.LoginScreen.name)
                 }
             },
             onNavigateToSignup = { showLoginForm.value = false }
@@ -95,12 +92,9 @@ fun LoginScreen(
             uiState = uiState,
             onBack = { showLoginForm.value = true },
             onSignUp = { email, password, role, name, phone ->
-                viewModel.createUserWithEmailAndPassword(email, password, role, name, phone) {
-                    when (role) {
-                        "owner" -> navController.navigate(UrbanScreens.OwnerScreen.name)
-                        "admin" -> navController.navigate(UrbanScreens.AdminScreen.name)
-                        else -> navController.navigate(UrbanScreens.BachelorScreen.name)
-                    }
+                // Route by the role the backend assigned, not the one picked in the UI.
+                viewModel.createUserWithEmailAndPassword(email, password, role, name, phone) { assignedRole ->
+                    navController.navigateToRoleHome(assignedRole, popUpToRoute = UrbanScreens.LoginScreen.name)
                 }
             },
             onNavigateToLogin = { showLoginForm.value = true }
@@ -327,7 +321,7 @@ fun CreateAccountContent(
         Spacer(modifier = Modifier.height(16.dp))
 
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            listOf("Bachelor", "Admin", "Owner").forEach { role ->
+            listOf("Bachelor", "Owner").forEach { role ->
                 val isSelected = selectedRole.value.equals(role, ignoreCase = true)
                 Surface(
                     onClick = { selectedRole.value = role.lowercase() },

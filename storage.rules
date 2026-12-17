@@ -1,0 +1,61 @@
+rules_version = '2';
+
+// UrbanEase Cloud Storage security rules (target trust boundary).
+//
+// DEPLOY ORDER: deploy ONLY after the backend and the new Android build are
+// live. Older app versions upload to legacy paths (images/{uuid}.jpg and
+// avatars/{uid}_{uuid}.jpg) and WILL LOSE UPLOAD ACCESS once this is live.
+// Existing legacy download URLs keep working (read-only; download tokens in
+// URLs bypass rules anyway).
+//
+// - Uploads: signed-in, non-suspended users, into their own uid folder only,
+//   images only, < 10 MB, create only (no overwrite).
+// - No client deletes: the backend (Admin SDK, bypasses rules) cleans up.
+// - Anything not matched below is denied.
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function active() {
+      return signedIn() && request.auth.token.get('suspended', false) != true;
+    }
+
+    function validImageUpload(uid) {
+      return active()
+        && request.auth.uid == uid
+        && request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType != null
+        && request.resource.contentType.matches('image/.*');
+    }
+
+    // New listing images: properties/{uid}/{propertyId}/{file}
+    match /properties/{uid}/{propertyId}/{file} {
+      allow read: if signedIn();
+      allow create: if validImageUpload(uid);
+      allow update, delete: if false;
+    }
+
+    // New avatars: avatars/{uid}/{file}
+    match /avatars/{uid}/{file} {
+      allow read: if signedIn();
+      allow create: if validImageUpload(uid);
+      allow update, delete: if false;
+    }
+
+    // Legacy listing images: images/{uuid}.jpg (read-only)
+    match /images/{file} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    // Legacy avatars: avatars/{uid}_{uuid}.jpg (read-only). Single segment,
+    // so it never overlaps avatars/{uid}/{file} above.
+    match /avatars/{file} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+  }
+}

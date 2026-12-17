@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: urbanease-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: urbanease
+      POSTGRES_USER: urbanease
+      POSTGRES_PASSWORD: urbanease
+    ports:
+      - "5432:5432"
+    volumes:
+      - urbanease_postgres_data:/var/lib/postgresql/data
+
+volumes:
+  urbanease_postgres_data:

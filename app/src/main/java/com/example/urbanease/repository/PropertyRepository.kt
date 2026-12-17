@@ -1,16 +1,24 @@
 package com.example.urbanease.repository
 
-import android.util.Log
 import com.example.urbanease.model.BookingRequest
 import com.example.urbanease.model.MUser
 import com.example.urbanease.model.Property
 import com.example.urbanease.model.PropertyReview
-import com.example.urbanease.model.ReviewEntry
+import com.example.urbanease.network.ApiErrorCodes
+import com.example.urbanease.network.ApiException
+import com.example.urbanease.network.AvailabilityRequest
+import com.example.urbanease.network.Page
+import com.example.urbanease.network.PropertyResponse
+import com.example.urbanease.network.ReviewRequest
+import com.example.urbanease.network.UrbanEaseApi
+import com.example.urbanease.network.apiResult
+import com.example.urbanease.network.toInputDto
+import com.example.urbanease.network.toMUser
+import com.example.urbanease.network.toPage
 import com.google.firebase.firestore.DocumentSnapshot
-import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.ListenerRegistration
-import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -18,57 +26,134 @@ import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/** `GET /properties/{id}`: the listing plus what the caller may see about the owner. */
+data class PropertyDetail(
+    val property: Property,
+    val owner: MUser?,
+    val contactVisible: Boolean,
+    val myEnquiry: BookingRequest?
+)
+
+data class PropertyUpdateResult(
+    val property: Property,
+    val resubmitted: Boolean
+)
+
+/**
+ * Properties, enquiries-as-seen-by-a-listing, favorites and reviews.
+ *
+ * Writes go through the backend API (it owns the state machines). The direct Firestore
+ * access kept here is limited to what docs/API.md "Data ownership" allows: the owner's own
+ * listings listener, party-scoped enquiry listeners used as change signals, the reviews
+ * listener, and favorites (client-owned).
+ */
 @Singleton
-class PropertyRepository @Inject constructor() {
-    private val firestore = FirebaseFirestore.getInstance()
-    private val propertiesRef = firestore.collection("properties")
-    private val requestsRef = firestore.collection("requests")
-    private val usersRef = firestore.collection("users")
-    private val favoritesRef = firestore.collection("favorites")
-    private val reviewsRef = firestore.collection("propertyReviews")
+class PropertyRepository @Inject constructor(
+    private val firestore: FirebaseFirestore,
+    private val api: UrbanEaseApi
+) {
+    private val propertiesRef get() = firestore.collection("properties")
+    private val requestsRef get() = firestore.collection("requests")
+    private val favoritesRef get() = firestore.collection("favorites")
+    private val reviewsRef get() = firestore.collection("propertyReviews")
 
-    private fun DocumentSnapshot.toProperty(): Property? {
-        return toObject(Property::class.java)?.copy(propertyId = id)?.apply {
-            approvalStatus = resolveApprovalStatus(this@toProperty)
-            propertyStatus = resolvePropertyStatus(this@toProperty)
+    // ---------------------------------------------------------------------
+    // Public feed and property reads (API)
+    // ---------------------------------------------------------------------
+
+    suspend fun getFeed(
+        query: FeedQuery,
+        cursor: String? = null,
+        limit: Int = FEED_PAGE_SIZE
+    ): Result<Page<Property>> = apiResult {
+        api.getProperties(
+            q = query.q,
+            rooms = query.rooms,
+            bathrooms = query.bathrooms,
+            maxRent = query.maxRent,
+            furnishing = query.furnishing,
+            limit = limit,
+            cursor = cursor
+        )
+    }.map { it.toPage() }
+
+    /** Saved tab: only approved + available listings come back, in feed order. */
+    suspend fun getPropertiesByIds(ids: Collection<String>): Result<List<Property>> {
+        val distinctIds = ids.filter { it.isNotBlank() }.distinct()
+        if (distinctIds.isEmpty()) return Result.success(emptyList())
+        val all = mutableListOf<Property>()
+        for (chunk in distinctIds.chunked(MAX_IDS_PER_REQUEST)) {
+            val page = apiResult {
+                api.getProperties(ids = chunk.joinToString(","), limit = MAX_IDS_PER_REQUEST)
+            }.getOrElse { return Result.failure(it) }
+            all += page.items.orEmpty()
         }
+        return Result.success(all)
     }
 
-    private fun resolveApprovalStatus(document: DocumentSnapshot): String {
-        val explicitStatus = document.getString("approvalStatus")
-            ?.takeIf { it in Property.APPROVAL_STATUSES }
-        if (explicitStatus != null) return explicitStatus
-
-        val legacyIsApproved = document.getBoolean("isApproved")
-        if (legacyIsApproved == true) return Property.APPROVAL_APPROVED
-        if (legacyIsApproved == false) return Property.APPROVAL_PENDING
-
-        val legacyStatus = document.getString("status")
-        if (legacyStatus in Property.APPROVAL_STATUSES) return legacyStatus!!
-
-        // Preserve visibility for old documents that never had moderation fields.
-        return Property.APPROVAL_APPROVED
-    }
-
-    private fun resolvePropertyStatus(document: DocumentSnapshot): String {
-        val explicitStatus = document.getString("propertyStatus")
-            ?.takeIf { it in Property.PROPERTY_STATUSES }
-        if (explicitStatus != null) return explicitStatus
-
-        val legacyStatus = document.getString("status")
-        return when {
-            legacyStatus in Property.PROPERTY_STATUSES -> legacyStatus!!
-            legacyStatus in Property.APPROVAL_STATUSES -> Property.PROPERTY_AVAILABLE
-            else -> Property.PROPERTY_AVAILABLE
+    suspend fun getPropertyDetail(propertyId: String): Result<PropertyDetail> =
+        apiResult { api.getProperty(propertyId) }.mapCatching { response ->
+            val property = response.property
+                ?: throw ApiException(200, ApiErrorCodes.INVALID_RESPONSE, "Missing property in response")
+            PropertyDetail(
+                property = property,
+                owner = response.owner?.toMUser(),
+                contactVisible = response.contactVisible == true,
+                myEnquiry = response.myEnquiry
+            )
         }
+
+    // ---------------------------------------------------------------------
+    // Owner listing commands (API)
+    // ---------------------------------------------------------------------
+
+    /** [propertyId] doubles as the Idempotency-Key, so a retried create never duplicates. */
+    suspend fun createProperty(propertyId: String, listing: Property): Result<Property> =
+        apiResult { api.createProperty(propertyId, listing.toInputDto()) }
+            .mapCatching { it.requireProperty() }
+
+    suspend fun updateProperty(propertyId: String, listing: Property): Result<PropertyUpdateResult> =
+        apiResult { api.updateProperty(propertyId, listing.toInputDto()) }
+            .mapCatching { response ->
+                val property = response.property
+                    ?: throw ApiException(200, ApiErrorCodes.INVALID_RESPONSE, "Missing property in response")
+                PropertyUpdateResult(property, response.resubmitted == true)
+            }
+
+    suspend fun submitProperty(propertyId: String): Result<Property> =
+        apiResult { api.submitProperty(propertyId) }.mapCatching { it.requireProperty() }
+
+    suspend fun updateAvailability(propertyId: String, propertyStatus: String): Result<Property> =
+        apiResult { api.updateAvailability(propertyId, AvailabilityRequest(propertyStatus)) }
+            .mapCatching { it.requireProperty() }
+
+    suspend fun deleteProperty(propertyId: String): Result<Unit> =
+        apiResult { api.deleteProperty(propertyId) }.map { }
+
+    // ---------------------------------------------------------------------
+    // Booking and reviews (API)
+    // ---------------------------------------------------------------------
+
+    suspend fun bookProperty(propertyId: String): BookingResult {
+        if (propertyId.isBlank()) return BookingResult.PropertyNotFound
+        return apiResult { api.createEnquiry(propertyId) }.fold(
+            onSuccess = { BookingResult.Success },
+            onFailure = { BookingResult.fromError(it) }
+        )
     }
 
-    private fun DocumentSnapshot.toBookingRequest(): BookingRequest? {
-        return toObject(BookingRequest::class.java)?.apply {
-            if (requestId.isBlank()) requestId = id
+    suspend fun submitReview(propertyId: String, rating: Int, comment: String): Result<PropertyReview> =
+        apiResult {
+            api.putMyReview(propertyId, ReviewRequest(rating, comment.trim().takeIf { it.isNotEmpty() }))
+        }.mapCatching {
+            it.review ?: throw ApiException(200, ApiErrorCodes.INVALID_RESPONSE, "Missing review in response")
         }
-    }
 
+    // ---------------------------------------------------------------------
+    // Allowed direct Firestore reads
+    // ---------------------------------------------------------------------
+
+    /** Owner dashboard: live updates of the owner's own listings (moderation badges). */
     fun listenToPropertiesForOwner(
         ownerId: String,
         onResult: (List<Property>) -> Unit
@@ -84,313 +169,7 @@ class PropertyRepository @Inject constructor() {
             }
     }
 
-    fun listenToAllProperties(onResult: (List<Property>) -> Unit): ListenerRegistration {
-        return propertiesRef.addSnapshotListener { snapshot, error ->
-            if (error != null) {
-                onResult(emptyList())
-                return@addSnapshotListener
-            }
-            val properties = snapshot?.documents?.mapNotNull { it.toProperty() } ?: emptyList()
-            onResult(properties)
-        }
-    }
-
-    fun listenToApprovedProperties(onResult: (List<Property>) -> Unit): ListenerRegistration {
-        return propertiesRef.addSnapshotListener { snapshot, error ->
-            if (error != null) {
-                onResult(emptyList())
-                return@addSnapshotListener
-            }
-            val properties = snapshot?.documents
-                ?.mapNotNull { it.toProperty() }
-                ?.filter {
-                    it.approvalStatus == Property.APPROVAL_APPROVED &&
-                        it.propertyStatus == Property.PROPERTY_AVAILABLE
-                }
-                ?: emptyList()
-            onResult(properties)
-        }
-    }
-
-    fun getPropertiesForOwner(ownerId: String, onResult: (List<Property>) -> Unit) {
-        propertiesRef.whereEqualTo("ownerId", ownerId)
-            .get()
-            .addOnSuccessListener { snapshot ->
-                onResult(snapshot.documents.mapNotNull { it.toProperty() })
-            }
-            .addOnFailureListener { onResult(emptyList()) }
-    }
-
-    fun getAllProperties(onResult: (List<Property>) -> Unit) {
-        propertiesRef.get()
-            .addOnSuccessListener { snapshot ->
-                onResult(snapshot.documents.mapNotNull { it.toProperty() })
-            }
-            .addOnFailureListener { onResult(emptyList()) }
-    }
-
-    suspend fun getProperty(propertyId: String): Property? {
-        return try {
-            propertiesRef.document(propertyId).get().await().toProperty()
-        } catch (e: Exception) {
-            null
-        }
-    }
-
-    suspend fun getPropertiesByIds(propertyIds: Collection<String>): Map<String, Property?> {
-        return propertyIds.associateWith { getProperty(it) }
-    }
-
-    suspend fun createProperty(property: Property) {
-        val now = System.currentTimeMillis()
-        val newProperty = property.copy(
-            approvalStatus = Property.APPROVAL_PENDING,
-            propertyStatus = Property.PROPERTY_AVAILABLE,
-            submittedAt = now,
-            adminComment = "",
-            requestedChangeFields = emptyList(),
-            previousApprovalStatus = "",
-            reviewHistory = listOf(
-                ReviewEntry(
-                    status = Property.APPROVAL_PENDING,
-                    comment = "Submitted for verification",
-                    actorRole = "owner",
-                    createdAt = now
-                )
-            )
-        )
-        propertiesRef.document(newProperty.propertyId).set(newProperty, SetOptions.merge()).await()
-    }
-
-    suspend fun updateOwnerProperty(property: Property): Property {
-        val existingSnapshot = propertiesRef.document(property.propertyId).get().await()
-        val existingProperty = existingSnapshot.toProperty()
-            ?: throw IllegalArgumentException("Property not found")
-
-        val hasListingChanges = property.listingFingerprint() != existingProperty.listingFingerprint()
-
-        val approvalStatus = when {
-            existingProperty.approvalStatus == Property.APPROVAL_APPROVED && hasListingChanges ->
-                Property.APPROVAL_PENDING
-            existingProperty.approvalStatus == Property.APPROVAL_CHANGES_REQUESTED ->
-                Property.APPROVAL_PENDING
-            existingProperty.approvalStatus == Property.APPROVAL_REJECTED ->
-                Property.APPROVAL_PENDING
-            else -> existingProperty.approvalStatus
-        }
-
-        val resubmitted = approvalStatus == Property.APPROVAL_PENDING &&
-            existingProperty.approvalStatus != Property.APPROVAL_PENDING
-
-        val reviewHistory = if (resubmitted) {
-            existingProperty.reviewHistory + ReviewEntry(
-                status = approvalStatus,
-                comment = "Resubmitted for verification",
-                actorRole = "owner"
-            )
-        } else {
-            existingProperty.reviewHistory
-        }
-
-        val merged = property.copy(
-            propertyId = existingProperty.propertyId,
-            ownerId = existingProperty.ownerId,
-            createdAt = existingProperty.createdAt,
-            propertyStatus = existingProperty.propertyStatus,
-            approvalStatus = approvalStatus,
-            previousApprovalStatus = existingProperty.previousApprovalStatus,
-            adminComment = if (resubmitted) "" else existingProperty.adminComment,
-            requestedChangeFields = if (resubmitted) emptyList() else existingProperty.requestedChangeFields,
-            submittedAt = if (resubmitted) System.currentTimeMillis() else existingProperty.submittedAt,
-            reviewHistory = reviewHistory
-        )
-
-        propertiesRef.document(property.propertyId).set(merged, SetOptions.merge()).await()
-        return merged
-    }
-
-    private fun Property.listingFingerprint(): Property = copy(
-        propertyId = "",
-        ownerId = "",
-        approvalStatus = "",
-        propertyStatus = "",
-        previousApprovalStatus = "",
-        adminComment = "",
-        requestedChangeFields = emptyList(),
-        reviewHistory = emptyList(),
-        createdAt = 0L,
-        submittedAt = 0L
-    )
-
-    suspend fun updateApprovalStatus(propertyId: String, approvalStatus: String) {
-        require(approvalStatus in Property.APPROVAL_STATUSES) {
-            "Invalid approvalStatus: $approvalStatus"
-        }
-        propertiesRef.document(propertyId)
-            .set(mapOf("approvalStatus" to approvalStatus), SetOptions.merge())
-            .await()
-    }
-
-    suspend fun updatePropertyStatus(propertyId: String, propertyStatus: String) {
-        require(propertyStatus in Property.PROPERTY_STATUSES) {
-            "Invalid propertyStatus: $propertyStatus"
-        }
-        propertiesRef.document(propertyId)
-            .set(mapOf("propertyStatus" to propertyStatus), SetOptions.merge())
-            .await()
-    }
-
-    suspend fun updatePropertyStatusAsOwner(
-        propertyId: String,
-        ownerId: String,
-        propertyStatus: String
-    ): Boolean {
-        require(propertyStatus in Property.OWNER_SETTABLE_STATUSES) {
-            "Owners may not set propertyStatus: $propertyStatus"
-        }
-        return try {
-            val property = propertiesRef.document(propertyId).get().await().toProperty()
-                ?: return false
-            if (property.ownerId != ownerId) return false
-            propertiesRef.document(propertyId)
-                .set(mapOf("propertyStatus" to propertyStatus), SetOptions.merge())
-                .await()
-            true
-        } catch (e: Exception) {
-            Log.e("PropertyRepository", "Error updating property status: ${e.message}", e)
-            false
-        }
-    }
-
-    suspend fun submitPropertyForReview(propertyId: String, ownerId: String): Boolean {
-        return try {
-            val property = propertiesRef.document(propertyId).get().await().toProperty() ?: return false
-            if (property.ownerId != ownerId) return false
-            if (property.approvalStatus !in Property.OWNER_EDITABLE_STATUSES) return false
-            propertiesRef.document(propertyId).set(
-                mapOf(
-                    "approvalStatus" to Property.APPROVAL_PENDING,
-                    "adminComment" to "",
-                    "requestedChangeFields" to emptyList<String>(),
-                    "submittedAt" to System.currentTimeMillis(),
-                    "reviewHistory" to FieldValue.arrayUnion(
-                        reviewEntryMap(Property.APPROVAL_PENDING, "Submitted for verification", emptyList(), "owner")
-                    )
-                ),
-                SetOptions.merge()
-            ).await()
-            true
-        } catch (e: Exception) {
-            Log.e("PropertyRepository", "Error submitting property: ${e.message}", e)
-            false
-        }
-    }
-
-    suspend fun approveProperty(propertyId: String) =
-        moderateProperty(propertyId, Property.APPROVAL_APPROVED, "", emptyList())
-
-    suspend fun rejectProperty(propertyId: String, reason: String) =
-        moderateProperty(propertyId, Property.APPROVAL_REJECTED, reason, emptyList())
-
-    suspend fun requestPropertyChanges(propertyId: String, comment: String, requestedFields: List<String>) =
-        moderateProperty(propertyId, Property.APPROVAL_CHANGES_REQUESTED, comment, requestedFields)
-
-    suspend fun archiveProperty(propertyId: String) =
-        moderateProperty(propertyId, Property.APPROVAL_ARCHIVED, "", emptyList())
-
-    suspend fun hideProperty(propertyId: String): Boolean {
-        return try {
-            val property = propertiesRef.document(propertyId).get().await().toProperty() ?: return false
-            if (property.approvalStatus == Property.APPROVAL_HIDDEN) return true
-            propertiesRef.document(propertyId).set(
-                mapOf(
-                    "previousApprovalStatus" to property.approvalStatus,
-                    "approvalStatus" to Property.APPROVAL_HIDDEN,
-                    "reviewHistory" to FieldValue.arrayUnion(
-                        reviewEntryMap(Property.APPROVAL_HIDDEN, "Listing hidden", emptyList(), "admin")
-                    )
-                ),
-                SetOptions.merge()
-            ).await()
-            true
-        } catch (e: Exception) {
-            Log.e("PropertyRepository", "Error hiding property: ${e.message}", e)
-            false
-        }
-    }
-
-    suspend fun unhideProperty(propertyId: String): Boolean {
-        return try {
-            val property = propertiesRef.document(propertyId).get().await().toProperty() ?: return false
-            val restored = property.previousApprovalStatus.ifBlank { Property.APPROVAL_APPROVED }
-            propertiesRef.document(propertyId).set(
-                mapOf(
-                    "approvalStatus" to restored,
-                    "previousApprovalStatus" to "",
-                    "reviewHistory" to FieldValue.arrayUnion(
-                        reviewEntryMap(restored, "Listing restored", emptyList(), "admin")
-                    )
-                ),
-                SetOptions.merge()
-            ).await()
-            true
-        } catch (e: Exception) {
-            Log.e("PropertyRepository", "Error unhiding property: ${e.message}", e)
-            false
-        }
-    }
-
-    private suspend fun moderateProperty(
-        propertyId: String,
-        approvalStatus: String,
-        comment: String,
-        requestedFields: List<String>
-    ) {
-        require(approvalStatus in Property.APPROVAL_STATUSES) {
-            "Invalid approvalStatus: $approvalStatus"
-        }
-        propertiesRef.document(propertyId).set(
-            mapOf(
-                "approvalStatus" to approvalStatus,
-                "adminComment" to comment,
-                "requestedChangeFields" to requestedFields,
-                "reviewHistory" to FieldValue.arrayUnion(
-                    reviewEntryMap(approvalStatus, comment, requestedFields, "admin")
-                )
-            ),
-            SetOptions.merge()
-        ).await()
-    }
-
-    private fun reviewEntryMap(
-        status: String,
-        comment: String,
-        requestedFields: List<String>,
-        actorRole: String
-    ): Map<String, Any> = mapOf(
-        "status" to status,
-        "comment" to comment,
-        "requestedFields" to requestedFields,
-        "actorRole" to actorRole,
-        "createdAt" to System.currentTimeMillis()
-    )
-
-    suspend fun getOwner(ownerId: String): MUser? {
-        return getUser(ownerId)
-    }
-
-    suspend fun getUser(userId: String): MUser? {
-        return try {
-            usersRef.document(userId).get().await().toObject(MUser::class.java)
-        } catch (e: Exception) {
-            null
-        }
-    }
-
-    suspend fun getUsersByIds(userIds: Collection<String>): Map<String, MUser?> {
-        return userIds.associateWith { getUser(it) }
-    }
-
+    /** The bachelor's own enquiry on one listing; used to refresh the detail screen. */
     fun listenToBookingRequest(bachelorId: String, propertyId: String): Flow<BookingRequest?> = callbackFlow {
         val registration = requestsRef
             .whereEqualTo("bachelorId", bachelorId)
@@ -398,7 +177,7 @@ class PropertyRepository @Inject constructor() {
             .addSnapshotListener { snapshot, _ ->
                 val request = snapshot?.documents
                     ?.mapNotNull { it.toBookingRequest() }
-                    ?.filterNot { it.status == "viewed" }
+                    ?.filter { it.status in BookingRequest.STATUSES }
                     ?.sortedByDescending { it.appliedAt }
                     ?.firstOrNull()
                 trySend(request)
@@ -406,141 +185,36 @@ class PropertyRepository @Inject constructor() {
         awaitClose { registration.remove() }
     }
 
-    suspend fun bookProperty(propertyId: String, bachelorId: String): BookingResult {
-        if (propertyId.isBlank() || bachelorId.isBlank()) return BookingResult.PropertyNotFound
+    /** Change signal only: fires whenever an enquiry on the owner's listings changes. */
+    fun listenToRequestChangesForOwner(ownerId: String, onChange: () -> Unit): ListenerRegistration =
+        requestsRef.whereEqualTo("ownerId", ownerId)
+            .addSnapshotListener { _, error -> if (error == null) onChange() }
 
-        val propertyRef = propertiesRef.document(propertyId)
-        val bookingRef = requestsRef.document(bookingId(propertyId, bachelorId))
+    /** Change signal only: fires whenever one of the bachelor's enquiries changes. */
+    fun listenToRequestChangesForBachelor(bachelorId: String, onChange: () -> Unit): ListenerRegistration =
+        requestsRef.whereEqualTo("bachelorId", bachelorId)
+            .addSnapshotListener { _, error -> if (error == null) onChange() }
 
-        return try {
-            firestore.runTransaction { transaction ->
-                val propertySnapshot = transaction.get(propertyRef)
-                val property = propertySnapshot.toProperty()
-                    ?: return@runTransaction BookingResult.PropertyNotFound
-
-                if (property.ownerId == bachelorId) {
-                    return@runTransaction BookingResult.CannotBookOwnProperty
-                }
-                if (
-                    property.approvalStatus != Property.APPROVAL_APPROVED ||
-                    property.propertyStatus !in Property.BOOKABLE_STATUSES
-                ) {
-                    return@runTransaction BookingResult.PropertyUnavailable
-                }
-
-                val existingBooking = transaction.get(bookingRef)
-                if (
-                    existingBooking.exists() &&
-                    existingBooking.getString("status") in BookingRequest.ACTIVE_STATUSES
-                ) {
-                    return@runTransaction BookingResult.AlreadyBooked
-                }
-
-                val request = BookingRequest(
-                    requestId = bookingRef.id,
-                    bachelorId = bachelorId,
-                    ownerId = property.ownerId,
-                    propertyId = propertyId,
-                    status = BookingRequest.STATUS_PENDING,
-                    ownerDetailsVisible = true,
-                    appliedAt = System.currentTimeMillis()
-                )
-                transaction.set(bookingRef, request)
-                BookingResult.Success
-            }.await()
-        } catch (e: Exception) {
-            Log.e("PropertyRepository", "Error booking property: ${e.message}", e)
-            BookingResult.Failure(e.message)
-        }
-    }
-
-    suspend fun updateBookingStatus(requestId: String, status: String) {
-        require(status in BookingRequest.STATUSES) {
-            "Invalid booking status: $status"
-        }
-        requestsRef.document(requestId)
-            .set(mapOf("status" to status), SetOptions.merge())
-            .await()
-    }
-
-    private fun bookingId(propertyId: String, bachelorId: String): String =
-        "${propertyId}_$bachelorId"
-
-    fun listenToRequestsForOwner(
-        ownerId: String,
-        onResult: (List<BookingRequest>) -> Unit
+    fun listenToReviewsForProperty(
+        propertyId: String,
+        onResult: (List<PropertyReview>) -> Unit
     ): ListenerRegistration {
-        return requestsRef.whereEqualTo("ownerId", ownerId)
+        return reviewsRef.whereEqualTo("propertyId", propertyId)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
                     onResult(emptyList())
                     return@addSnapshotListener
                 }
-                onResult(snapshot?.documents?.mapNotNull { it.toBookingRequest() } ?: emptyList())
+                val reviews = snapshot?.documents
+                    ?.mapNotNull { it.toReview() }
+                    ?.sortedByDescending { it.createdAt }
+                    ?: emptyList()
+                onResult(reviews)
             }
-    }
-
-    fun listenToRequestsForBachelor(
-        bachelorId: String,
-        onResult: (List<BookingRequest>) -> Unit
-    ): ListenerRegistration {
-        return requestsRef.whereEqualTo("bachelorId", bachelorId)
-            .addSnapshotListener { snapshot, error ->
-                if (error != null) {
-                    onResult(emptyList())
-                    return@addSnapshotListener
-                }
-                onResult(snapshot?.documents?.mapNotNull { it.toBookingRequest() } ?: emptyList())
-            }
-    }
-
-    suspend fun getRequestsForOwner(ownerId: String): List<BookingRequest> {
-        return try {
-            requestsRef.whereEqualTo("ownerId", ownerId)
-                .get()
-                .await()
-                .documents
-                .mapNotNull { it.toBookingRequest() }
-        } catch (e: Exception) {
-            emptyList()
-        }
-    }
-
-    suspend fun getRequestsForBachelor(bachelorId: String): List<BookingRequest> {
-        return try {
-            requestsRef.whereEqualTo("bachelorId", bachelorId)
-                .get()
-                .await()
-                .documents
-                .mapNotNull { it.toBookingRequest() }
-        } catch (e: Exception) {
-            emptyList()
-        }
-    }
-
-    suspend fun getPropertiesForOwnerOnce(ownerId: String): List<Property> {
-        return try {
-            propertiesRef.whereEqualTo("ownerId", ownerId)
-                .get()
-                .await()
-                .documents
-                .mapNotNull { it.toProperty() }
-        } catch (e: Exception) {
-            emptyList()
-        }
-    }
-
-
-    suspend fun getRequest(requestId: String): BookingRequest? {
-        return try {
-            requestsRef.document(requestId).get().await().toBookingRequest()
-        } catch (e: Exception) {
-            null
-        }
     }
 
     // ---------------------------------------------------------------------
-    // Favorites
+    // Favorites (client-owned, direct Firestore)
     // ---------------------------------------------------------------------
 
     private fun favoriteId(userId: String, propertyId: String): String = "${userId}_$propertyId"
@@ -563,7 +237,11 @@ class PropertyRepository @Inject constructor() {
     suspend fun setFavorite(userId: String, propertyId: String, isFavorite: Boolean) {
         if (userId.isBlank() || propertyId.isBlank()) return
         val doc = favoritesRef.document(favoriteId(userId, propertyId))
-        if (isFavorite) {
+        if (!isFavorite) {
+            doc.delete().await()
+            return
+        }
+        try {
             doc.set(
                 mapOf(
                     "userId" to userId,
@@ -571,14 +249,64 @@ class PropertyRepository @Inject constructor() {
                     "createdAt" to System.currentTimeMillis()
                 )
             ).await()
-        } else {
-            doc.delete().await()
+        } catch (e: FirebaseFirestoreException) {
+            // Rules allow create/delete only: set() on an existing doc counts as an update and
+            // is denied. The favorite already exists, so that is a success.
+            if (e.code != FirebaseFirestoreException.Code.PERMISSION_DENIED) throw e
+            val exists = try {
+                doc.get().await().exists()
+            } catch (readError: Exception) {
+                false
+            }
+            if (!exists) throw e
         }
     }
 
     // ---------------------------------------------------------------------
-    // Tenant reviews
+    // Firestore mappers
     // ---------------------------------------------------------------------
+
+    private fun DocumentSnapshot.toProperty(): Property? {
+        return toObject(Property::class.java)?.copy(propertyId = id)?.apply {
+            approvalStatus = resolveApprovalStatus(this@toProperty)
+            propertyStatus = resolvePropertyStatus(this@toProperty)
+        }
+    }
+
+    // Same legacy resolution the backend applies (docs/API.md "Legacy documents").
+    private fun resolveApprovalStatus(document: DocumentSnapshot): String {
+        val explicitStatus = document.getString("approvalStatus")
+            ?.takeIf { it in Property.APPROVAL_STATUSES }
+        if (explicitStatus != null) return explicitStatus
+
+        val legacyIsApproved = document.getBoolean("isApproved")
+        if (legacyIsApproved == true) return Property.APPROVAL_APPROVED
+        if (legacyIsApproved == false) return Property.APPROVAL_PENDING
+
+        val legacyStatus = document.getString("status")
+        if (legacyStatus != null && legacyStatus in Property.APPROVAL_STATUSES) return legacyStatus
+
+        return Property.APPROVAL_APPROVED
+    }
+
+    private fun resolvePropertyStatus(document: DocumentSnapshot): String {
+        val explicitStatus = document.getString("propertyStatus")
+            ?.takeIf { it in Property.PROPERTY_STATUSES }
+        if (explicitStatus != null) return explicitStatus
+
+        val legacyStatus = document.getString("status")
+        return if (legacyStatus != null && legacyStatus in Property.PROPERTY_STATUSES) {
+            legacyStatus
+        } else {
+            Property.PROPERTY_AVAILABLE
+        }
+    }
+
+    private fun DocumentSnapshot.toBookingRequest(): BookingRequest? {
+        return toObject(BookingRequest::class.java)?.apply {
+            if (requestId.isBlank()) requestId = id
+        }
+    }
 
     private fun DocumentSnapshot.toReview(): PropertyReview? {
         return toObject(PropertyReview::class.java)?.apply {
@@ -586,51 +314,20 @@ class PropertyRepository @Inject constructor() {
         }
     }
 
-    fun listenToReviewsForProperty(
-        propertyId: String,
-        onResult: (List<PropertyReview>) -> Unit
-    ): ListenerRegistration {
-        return reviewsRef.whereEqualTo("propertyId", propertyId)
-            .addSnapshotListener { snapshot, error ->
-                if (error != null) {
-                    Log.e("PropertyRepository", "Reviews listener failed: ${error.message}", error)
-                    onResult(emptyList())
-                    return@addSnapshotListener
-                }
-                val reviews = snapshot?.documents
-                    ?.mapNotNull { it.toReview() }
-                    ?.sortedByDescending { it.createdAt }
-                    ?: emptyList()
-                onResult(reviews)
-            }
-    }
+    private fun PropertyResponse.requireProperty(): Property =
+        property ?: throw ApiException(200, ApiErrorCodes.INVALID_RESPONSE, "Missing property in response")
 
-    suspend fun submitReview(review: PropertyReview) {
-        // One review per reviewer per property; a re-submit overwrites the old one.
-        val docId = "${review.propertyId}_${review.reviewerId}"
-        val toSave = review.copy(reviewId = docId, createdAt = System.currentTimeMillis())
-        reviewsRef.document(docId).set(toSave).await()
-    }
-
-    // ---------------------------------------------------------------------
-    // Listing deletion
-    // ---------------------------------------------------------------------
-
-    suspend fun deleteProperty(propertyId: String, ownerId: String): Boolean {
-        return try {
-            val property = propertiesRef.document(propertyId).get().await().toProperty() ?: return false
-            if (property.ownerId != ownerId) return false
-
-            // Best-effort cleanup of related enquiries so they don't dangle.
-            val relatedRequests = requestsRef.whereEqualTo("propertyId", propertyId).get().await()
-            for (doc in relatedRequests.documents) {
-                doc.reference.delete()
-            }
-            propertiesRef.document(propertyId).delete().await()
-            true
-        } catch (e: Exception) {
-            Log.e("PropertyRepository", "Error deleting property: ${e.message}", e)
-            false
-        }
+    companion object {
+        const val FEED_PAGE_SIZE = 20
+        private const val MAX_IDS_PER_REQUEST = 50
     }
 }
+
+/** Server-side feed filters (`GET /properties`). Null means "not filtered". */
+data class FeedQuery(
+    val q: String? = null,
+    val rooms: Int? = null,
+    val bathrooms: Int? = null,
+    val maxRent: Long? = null,
+    val furnishing: String? = null
+)

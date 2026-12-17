@@ -106,24 +106,21 @@ fun EditPropertyScreen(
                 AnimatedButton(
                     onClick = {
                         viewModel.updateEditedProperty(
-                            onSuccess = {
+                            onSuccess = { saved, resubmitted ->
                                 Toast.makeText(
                                     context,
-                                    "Property updated and submitted for verification",
+                                    if (resubmitted) "Property updated and submitted for verification"
+                                    else "Property updated",
                                     Toast.LENGTH_SHORT
                                 ).show()
-                                navController.navigate("${UrbanScreens.PropertyDetailScreen.name}/${it.propertyId}") {
+                                navController.navigate("${UrbanScreens.PropertyDetailScreen.name}/${saved.propertyId}") {
                                     popUpTo("${UrbanScreens.PropertyDetailScreen.name}/${propertyId}") {
                                         inclusive = true
                                     }
                                 }
                             },
                             onFailure = {
-                                Toast.makeText(
-                                    context,
-                                    "Unable to update property",
-                                    Toast.LENGTH_SHORT
-                                ).show()
+                                // The message is shown by the errorMessage effect above.
                             }
                         )
                     },

@@ -1,22 +1,24 @@
 package com.example.urbanease.screens.profile
 
 import android.net.Uri
-import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
-import com.example.urbanease.repository.AuthRepository
+import androidx.lifecycle.viewModelScope
+import com.example.urbanease.network.userMessage
+import com.example.urbanease.repository.ImageTooLargeException
+import com.example.urbanease.repository.ImageUploadRepository
 import com.example.urbanease.repository.UserRepository
-import com.google.firebase.storage.FirebaseStorage
 import dagger.hilt.android.lifecycle.HiltViewModel
-import java.util.UUID
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
 class EditProfileViewModel @Inject constructor(
-    private val authRepository: AuthRepository,
-    private val userRepository: UserRepository
+    private val userRepository: UserRepository,
+    private val imageUploadRepository: ImageUploadRepository
 ) : ViewModel() {
 
     var uiState by mutableStateOf(EditProfileUiState())
@@ -26,27 +28,25 @@ class EditProfileViewModel @Inject constructor(
         loadProfile()
     }
 
+    /** `GET /users/me`. */
     fun loadProfile() {
-        val userId = authRepository.currentUserId
-        if (userId == null) {
-            uiState = uiState.copy(error = "User not authenticated")
-            return
-        }
-        uiState = uiState.copy(isLoading = true)
-        userRepository.getUser(userId) { user ->
-            uiState = if (user != null) {
-                uiState.copy(
-                    isLoading = false,
-                    displayName = user.displayName,
-                    phoneNumber = user.phoneNumber,
-                    email = user.email,
-                    role = user.role,
-                    avatarUrl = user.avatarUrl,
-                    error = null
-                )
-            } else {
-                uiState.copy(isLoading = false, error = "Failed to load profile")
-            }
+        uiState = uiState.copy(isLoading = true, error = null)
+        viewModelScope.launch {
+            userRepository.getMe()
+                .onSuccess { user ->
+                    uiState = uiState.copy(
+                        isLoading = false,
+                        displayName = user.displayName,
+                        phoneNumber = user.phoneNumber,
+                        email = user.email,
+                        role = user.role,
+                        avatarUrl = user.avatarUrl,
+                        error = null
+                    )
+                }
+                .onFailure { e ->
+                    uiState = uiState.copy(isLoading = false, error = e.userMessage("Failed to load profile"))
+                }
         }
     }
 
@@ -62,8 +62,11 @@ class EditProfileViewModel @Inject constructor(
         uiState = uiState.copy(selectedImageUri = uri, saved = false, error = null)
     }
 
+    /**
+     * Uploads a new avatar to Storage (`avatars/{uid}/{uuid}.jpg`) if one was picked, then
+     * `PATCH /users/me` with the name, phone and the avatar's download URL.
+     */
     fun save(onSaved: () -> Unit) {
-        val userId = authRepository.currentUserId ?: return
         if (uiState.displayName.isBlank()) {
             uiState = uiState.copy(error = "Name cannot be empty")
             return
@@ -71,42 +74,47 @@ class EditProfileViewModel @Inject constructor(
         if (uiState.isSaving) return
         uiState = uiState.copy(isSaving = true, error = null)
 
-        val imageUri = uiState.selectedImageUri
-        if (imageUri != null) {
-            val fileName = "avatars/${userId}_${UUID.randomUUID()}.jpg"
-            val ref = FirebaseStorage.getInstance().reference.child(fileName)
-            ref.putFile(imageUri)
-                .addOnSuccessListener {
-                    ref.downloadUrl
-                        .addOnSuccessListener { url -> persist(userId, url.toString(), onSaved) }
-                        .addOnFailureListener { e -> onUploadFailed(e) }
+        viewModelScope.launch {
+            val imageUri = uiState.selectedImageUri
+            val avatarUrl = if (imageUri != null) {
+                try {
+                    imageUploadRepository.uploadAvatar(imageUri)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    uiState = uiState.copy(
+                        isSaving = false,
+                        error = if (e is ImageTooLargeException) e.message else "Failed to upload photo"
+                    )
+                    return@launch
                 }
-                .addOnFailureListener { e -> onUploadFailed(e) }
-        } else {
-            persist(userId, null, onSaved)
-        }
-    }
+            } else {
+                null
+            }
 
-    private fun persist(userId: String, avatarUrl: String?, onSaved: () -> Unit) {
-        userRepository.updateUserProfile(
-            userId = userId,
-            displayName = uiState.displayName.trim(),
-            phoneNumber = uiState.phoneNumber.trim(),
-            avatarUrl = avatarUrl
-        ) { success ->
-            uiState = uiState.copy(
-                isSaving = false,
-                saved = success,
-                avatarUrl = avatarUrl ?: uiState.avatarUrl,
-                selectedImageUri = if (success) null else uiState.selectedImageUri,
-                error = if (success) null else "Failed to save changes"
+            userRepository.updateMe(
+                displayName = uiState.displayName.trim(),
+                phoneNumber = uiState.phoneNumber.trim(),
+                avatarUrl = avatarUrl
             )
-            if (success) onSaved()
+                .onSuccess { user ->
+                    uiState = uiState.copy(
+                        isSaving = false,
+                        saved = true,
+                        displayName = user.displayName,
+                        phoneNumber = user.phoneNumber,
+                        avatarUrl = user.avatarUrl,
+                        selectedImageUri = null,
+                        error = null
+                    )
+                    onSaved()
+                }
+                .onFailure { e ->
+                    uiState = uiState.copy(
+                        isSaving = false,
+                        error = e.userMessage("Failed to save changes")
+                    )
+                }
         }
-    }
-
-    private fun onUploadFailed(e: Exception) {
-        Log.e("EditProfileVM", "Avatar upload failed", e)
-        uiState = uiState.copy(isSaving = false, error = "Failed to upload photo")
     }
 }
