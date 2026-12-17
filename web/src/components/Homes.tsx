@@ -26,10 +26,12 @@ export default function Homes() {
         <div><p className="kicker">Available now</p><h2>Available properties</h2></div>
         <Link className="btn secondary" to="/homes">View all properties <Icon name="arrow" /></Link>
       </div>
-      {!live && <p className="note">Sample listings are shown. <Link to="/login?next=/homes">Log in</Link> to view all verified listings.</p>}
+ 
+      {!live && <div className="empty-box"><h3>Log in to view properties</h3><p>Verified listings are available to registered users.</p>
+        <Link className="btn" to="/login?next=/homes">Log in</Link></div>}
       <div className="grid">
         {shown.map((p) => (
-          <PropertyCard key={p.propertyId} p={p} to={live ? `/homes/${p.propertyId}` : '/login?next=/homes'}
+          <PropertyCard key={p.propertyId} p={p} to={`/homes/${p.propertyId}`}
             saved={saved.has(p.propertyId)} onSave={toggle && (() => toggle(p.propertyId))} />
         ))}
       </div>

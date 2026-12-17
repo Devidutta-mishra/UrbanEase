@@ -2,19 +2,18 @@ import { useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useAuth } from '../lib/auth'
 import { setFavorite, useLive, watchAllProperties, watchFavorites } from '../lib/data'
-import { SAMPLES } from '../lib/samples'
 import { BHK, FURNISHING, PROPERTY_TYPES, isLive, type Property } from '../lib/types'
 import PropertyCard from '../components/PropertyCard'
 import { Empty, PageHead, Spinner, useToast } from '../components/ui'
 import { errorText } from '../lib/format'
 
-/** Live, approved listings for logged-in users; labelled samples otherwise. */
+/** Live, approved listings from Firestore. The rules allow reading only after login. */
 export function useFeed() {
   const { user, profile } = useAuth()
   const toast = useToast()
   const all = useLive(user ? watchAllProperties : null, [user?.uid], [] as Property[])
   const favs = useLive(user ? watchFavorites(user.uid) : null, [user?.uid], new Set<string>())
-  const homes = user ? all.data.filter(isLive) : SAMPLES
+  const homes = all.data.filter(isLive)
   const toggle = profile?.role === 'bachelor'
     ? (id: string) => setFavorite(user!.uid, id, !favs.data.has(id))
         .then(() => toast(favs.data.has(id) ? 'Removed from saved properties' : 'Saved to your list'))
@@ -59,15 +58,16 @@ export default function Browse() {
           <select value={sort} onChange={(e) => set('sort', e.target.value)}><option value="new">Newest first</option><option value="low">Rent: low to high</option><option value="high">Rent: high to low</option></select></label>
       </div>
       <div className="results-bar">
-        <p>{live ? `${shown.length} ${shown.length === 1 ? 'property' : 'properties'} found` : 'Sample listings'}</p>
+        <p>{live ? `${shown.length} ${shown.length === 1 ? 'property' : 'properties'} found` : ''}</p>
         {[...params.keys()].some((k) => k !== 'sort') && <button className="link" onClick={() => setParams({}, { replace: true })}>Clear filters</button>}
       </div>
-      {!live && <p className="note">You are viewing sample listings. <Link to="/login?next=/homes">Log in</Link> or <Link to="/signup">create an account</Link> to view all verified properties.</p>}
       {error && <p className="note error">Listings could not be loaded: {errorText(error)}</p>}
-      {loading ? <Spinner label="Loading properties" /> : shown.length ? (
+      {!live ? <Empty title="Log in to view properties" text="Verified listings are available to registered users."
+        action={<div className="cta-actions"><Link className="btn" to="/login?next=/homes">Log in</Link><Link className="btn secondary" to="/signup">Create account</Link></div>} />
+      : loading ? <Spinner label="Loading properties" /> : shown.length ? (
         <div className="grid">
           {shown.map((p) => (
-            <PropertyCard key={p.propertyId} p={p} to={live ? `/homes/${p.propertyId}` : '/login?next=/homes'}
+            <PropertyCard key={p.propertyId} p={p} to={`/homes/${p.propertyId}`}
               saved={saved.has(p.propertyId)} onSave={toggle && (() => toggle(p.propertyId))} />
           ))}
         </div>
