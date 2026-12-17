@@ -6,6 +6,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -203,7 +205,7 @@ fun BachelorHomeScreen(
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(24.dp)
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     items(properties) { ad ->
                         BachelorPropertyCard(
@@ -231,7 +233,7 @@ fun SearchHeader(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 16.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -255,7 +257,7 @@ fun SearchHeader(
             Surface(
                 modifier = Modifier
                     .weight(1f)
-                    .height(56.dp),
+                    .height(48.dp),
                 shape = RoundedCornerShape(16.dp),
                 color = Color(0xFFEDE4D6),
                 border = BorderStroke(1.dp, Color(0xFFE2D6C4))
@@ -296,12 +298,13 @@ fun SearchHeader(
                     if (query.isNotEmpty()) {
                         IconButton(
                             onClick = { onQueryChange("") },
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(44.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Close,
                                 contentDescription = "Clear",
-                                tint = Color.Gray
+                                tint = Color.Gray,
+                                modifier = Modifier.size(18.dp)
                             )
                         }
                     }
@@ -313,7 +316,7 @@ fun SearchHeader(
             Box {
                 Surface(
                     modifier = Modifier
-                        .size(56.dp)
+                        .size(48.dp)
                         .clickable { onFilterClick() },
                     shape = RoundedCornerShape(16.dp),
                     color = if (hasActiveFilters) Color(0xFF134A4D) else Color(0xFFEDE4D6),
@@ -341,7 +344,7 @@ fun SearchHeader(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun FilterBottomSheet(
     currentFilters: PropertyFilters,
@@ -359,6 +362,7 @@ fun FilterBottomSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = Color.White,
         dragHandle = { BottomSheetDefaults.DragHandle() }
     ) {
@@ -398,9 +402,10 @@ fun FilterBottomSheet(
                 // BHK Filter
                 Text("BHK", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 Spacer(modifier = Modifier.height(12.dp))
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     listOf(1, 2, 3, 4).forEach { bhk ->
                         FilterChip(
@@ -416,9 +421,10 @@ fun FilterBottomSheet(
                 // Bathrooms Filter
                 Text("Bathrooms", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 Spacer(modifier = Modifier.height(12.dp))
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     listOf(1, 2, 3).forEach { bath ->
                         FilterChip(
@@ -437,13 +443,12 @@ fun FilterBottomSheet(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text("Max Rent", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    Text("₹${tempMaxRent.toInt()}", color = BrandGreen, fontWeight = FontWeight.Bold)
+                    Text("₹${String.format(java.util.Locale.getDefault(), "%,d", ((tempMaxRent / 1000).toInt() * 1000))}", color = BrandGreen, fontWeight = FontWeight.Bold)
                 }
                 Slider(
                     value = tempMaxRent,
                     onValueChange = { tempMaxRent = it },
                     valueRange = 5000f..100000f,
-                    steps = 19,
                     colors = SliderDefaults.colors(
                         thumbColor = BrandGreen,
                         activeTrackColor = BrandGreen,
@@ -456,9 +461,10 @@ fun FilterBottomSheet(
                 // Furnishing
                 Text("Furnishing", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 Spacer(modifier = Modifier.height(12.dp))
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     listOf("Furnished", "Semi-Furnished", "Unfurnished").forEach { status ->
                         FilterChip(
@@ -524,7 +530,7 @@ fun FilterChip(text: String, isSelected: Boolean, onClick: () -> Unit) {
         border = if (isSelected) null else BorderStroke(1.dp, Color(0xFFE2D6C4))
     ) {
         Box(
-            modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
@@ -547,18 +553,18 @@ fun BachelorPropertyCard(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp)
+            .padding(horizontal = 16.dp)
             .clickable { onClick() },
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(16.dp),
         color = Color.White,
-        shadowElevation = 4.dp,
+        shadowElevation = 2.dp,
         border = BorderStroke(1.dp, Color(0xFFE2D6C4))
     ) {
         Column {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(220.dp)
+                    .height(176.dp)
             ) {
                 Image(
                     painter = if (ad.imageUrls.isNotEmpty()) rememberAsyncImagePainter(ad.imageUrls.first())
@@ -571,8 +577,8 @@ fun BachelorPropertyCard(
                 // Favorite Icon
                 Box(
                     modifier = Modifier
-                        .padding(16.dp)
-                        .size(36.dp)
+                        .padding(8.dp)
+                        .size(44.dp)
                         .clip(CircleShape)
                         .background(Color.White.copy(alpha = 0.9f))
                         .align(Alignment.TopEnd)
@@ -583,23 +589,23 @@ fun BachelorPropertyCard(
                         imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                         contentDescription = if (isFavorite) "Remove from saved" else "Save",
                         tint = if (isFavorite) Color(0xFFE53935) else BrandGreen,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(22.dp)
                     )
                 }
 
                 // Tag
                 Surface(
                     modifier = Modifier
-                        .padding(16.dp)
+                        .padding(12.dp)
                         .align(Alignment.BottomStart),
                     color = BrandGreen,
                     shape = RoundedCornerShape(8.dp)
                 ) {
                     Text(
                         text = "VERIFIED",
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                         color = Color.White,
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -608,20 +614,23 @@ fun BachelorPropertyCard(
             Column(modifier = Modifier.padding(16.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         text = ad.title.replaceFirstChar {
                             if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString()
                         },
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
                         color = Color(0xFF2B2A26)
                     )
                     Text(
                         text = "₹${String.format(Locale.getDefault(), "%,d", ad.rent)}/mo",
-                        fontSize = 18.sp,
+                        fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
                         color = BrandGreen
                     )
@@ -634,18 +643,18 @@ fun BachelorPropertyCard(
                     Icon(
                         imageVector = Icons.Default.LocationOn,
                         contentDescription = null,
-                        tint = Color.Black,
-                        modifier = Modifier.size(14.dp)
+                        tint = Color(0xFF6E675C),
+                        modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = ad.location,
-                        fontSize = 14.sp,
-                        color = Color.Black
+                        fontSize = 15.sp,
+                        color = Color(0xFF6E675C)
                     )
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     InfoBadge(Icons.Default.Home, "${ad.rooms} BHK")
@@ -704,7 +713,7 @@ fun SavedScreen(
             fontSize = 28.sp,
             fontWeight = FontWeight.Bold,
             color = Color(0xFF134A4D),
-            modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 12.dp)
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp)
         )
 
         if (saved.isEmpty()) {
@@ -716,7 +725,7 @@ fun SavedScreen(
         } else {
             LazyColumn(
                 contentPadding = PaddingValues(bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(24.dp)
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 items(saved) { ad ->
                     BachelorPropertyCard(
@@ -754,7 +763,7 @@ fun ApplicationsScreen(
             fontSize = 28.sp,
             fontWeight = FontWeight.Bold,
             color = Color(0xFF134A4D),
-            modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 12.dp)
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp)
         )
 
         if (isLoading) {
@@ -769,7 +778,7 @@ fun ApplicationsScreen(
             )
         } else {
             LazyColumn(
-                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 items(bookings) { booking ->
