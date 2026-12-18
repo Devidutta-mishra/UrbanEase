@@ -1036,3 +1036,15 @@ h1 { font-size: clamp(2.9rem, 6.6vw, 6.2rem); letter-spacing: -.035em; line-heig
 @media (max-width: 600px) { .ub-sheet { padding: 24px 18px; } .ub-card-top { grid-template-columns: auto 1fr; } .ub-card-top .ub-ring { grid-column: 2; justify-self: start; } .ub-promo h2 { font-size: 2rem; } }
 @media (prefers-reduced-motion: reduce) { .ub-radar .sweep, .ub-promo-radar .sw, .ub-radar .me-pulse { animation: none; } }
 .ub-card-top h3 { font-size: 1.08rem; line-height: 1.25; }
+
+/* ---------- performance: no heavy blur on lists, a calm background ---------- */
+.ambient i { filter: none; will-change: transform; }
+.compare::after { display: none; }
+.panel, .stat, .row, .filters, .seg, .keyfacts li, .amenities li, .page-head, .empty-box, .skel, .service-link, .service-link div, .b-card,
+.methods button, .eyebrow, .tag, .price, .why3-live, .how-note, .tile-label, .step, .vig, .why2-list li.on, .empty-reviews, .ub-sheet-wrap, .cover-note {
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+.panel, .stat, .row, .filters, .seg, .keyfacts li, .amenities li, .page-head, .empty-box, .b-card, .empty-reviews { background: linear-gradient(135deg, rgba(255,255,255,.82), rgba(255,255,255,.58)); }
+.tag, .price, .tile-label, .cover-note { background: rgba(251,248,243,.88); }
+.nav { -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.card, .row, .stat, .panel, .b-card { contain: layout paint; }
