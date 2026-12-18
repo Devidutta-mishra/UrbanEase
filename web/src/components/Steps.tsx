@@ -17,7 +17,8 @@ export default function Steps() {
     gsap.from('.steps-line i', { scaleX: 0, duration: 1.6, ease: 'expo.inOut', scrollTrigger: { trigger: '.steps', start: 'top 82%' } })
   }, { scope: root })
   return (
-    <section className="section how" id="how" ref={root}>
+    <section className="how-band" id="how" ref={root}>
+      <div className="section how">
       <div className="section-head"><div><p className="kicker">How it works</p><h2>Four steps from search to move-in.</h2></div></div>
       <div className="steps-line" aria-hidden><i /></div>
       <ol className="steps">
@@ -30,6 +31,7 @@ export default function Steps() {
           </li>
         ))}
       </ol>
+      </div>
     </section>
   )
 }

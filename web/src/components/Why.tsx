@@ -19,22 +19,20 @@ export default function Why() {
   }, { scope: root })
   return (
     <section className="section why" id="why" ref={root}>
-      <div>
-        <p className="kicker">Why UrbanEase</p>
-        <h2>A safer, simpler way to rent.</h2>
-        <div className="points">
-          {POINTS.map(([icon, title, text]) => (
-            <div className="point" key={title}>
-              <span className="ico"><Icon name={icon} size={20} /></span>
-              <h3>{title}</h3>
-              <p>{text}</p>
-            </div>
-          ))}
-        </div>
+      <div className="section-head"><div><p className="kicker">Why UrbanEase</p><h2>A safer, simpler way to rent.</h2></div></div>
+      <div className="bento">
+        <figure className="b-photo" data-reveal>
+          <img src="/photos/hero-2.jpg" srcSet="/photos/hero-2-sm.jpg 900w, /photos/hero-2.jpg 1920w" sizes="(max-width: 860px) 100vw, 40vw" alt="Warm, well-lit bedroom" loading="lazy" />
+          <figcaption className="glass"><strong>Every home is reviewed</strong><span>before tenants can see it.</span></figcaption>
+        </figure>
+        {POINTS.map(([icon, title, text]) => (
+          <div className="b-card glass point" key={title}>
+            <span className="ico"><Icon name={icon} size={22} /></span>
+            <h3>{title}</h3>
+            <p>{text}</p>
+          </div>
+        ))}
       </div>
-      <figure className="frame tall" data-reveal>
-        <img src="/photos/hero-2.jpg" srcSet="/photos/hero-2-sm.jpg 900w, /photos/hero-2.jpg 1920w" sizes="(max-width: 860px) 100vw, 40vw" alt="Warm, well-lit bedroom" loading="lazy" />
-      </figure>
     </section>
   )
 }

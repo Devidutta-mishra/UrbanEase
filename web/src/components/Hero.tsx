@@ -2,6 +2,8 @@ import { useRef, useState, type FormEvent } from 'react'
 import { gsap, useGSAP, still } from '../lib/motion'
 import { useNavigate } from 'react-router'
 import Icon from './Icon'
+import CountUp from './CountUp'
+import { useFeed } from '../pages/Browse'
 
 const TYPES = [['', 'All homes'], ['Apartment', 'Apartment'], ['PG', 'PG'], ['Shared Room', 'Shared room'], ['Studio Apartment', 'Studio'], ['Independent House', 'Independent house']]
 const TILES = [
@@ -17,6 +19,7 @@ type Search = { type: string; rooms: number; maxRent: number }
 export default function Hero() {
   const root = useRef<HTMLElement>(null)
   const nav = useNavigate()
+  const { homes } = useFeed()
   const [f, setF] = useState<Search>({ type: '', rooms: 0, maxRent: 0 })
   const onSearch = (s: Search) => {
     const q = new URLSearchParams()
@@ -41,7 +44,7 @@ export default function Hero() {
   return (
     <header className="hero" ref={root}>
       <div className="hero-top">
-        <p className="eyebrow"><Icon name="shield" size={15} /> Verified rental homes across India</p>
+        <p className="eyebrow">{homes.length ? <><span className="live-dot" /> <strong><CountUp n={homes.length} /></strong> verified {homes.length === 1 ? 'home' : 'homes'} available now</> : <><Icon name="shield" size={15} /> Verified rental homes across India</>}</p>
         <h1>Verified rental homes,{' '}<br />listed directly by owners.</h1>
         <p className="lede">Apartments, PG accommodation and shared flats for students and working professionals. Each listing is reviewed by our team before it is published.</p>
 

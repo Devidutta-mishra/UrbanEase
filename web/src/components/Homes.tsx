@@ -10,7 +10,8 @@ import { CardSkeletons } from './ui'
 export default function Homes() {
   const root = useRef<HTMLElement>(null)
   const { homes, loading, saved, toggle } = useFeed()
-  const shown = homes.slice(0, 6)
+  const shown = homes.slice(0, homes.length >= 6 ? 6 : homes.length >= 4 ? 4 : homes.length)
+  const featured = shown.length >= 4
   const key = shown.map((h) => h.propertyId).join()
 
   useGSAP(() => {
@@ -28,7 +29,7 @@ export default function Homes() {
         <Link className="btn secondary" to="/homes">View all properties <Icon name="arrow" /></Link>
       </div>
  
-      {loading ? <CardSkeletons /> : <div className="grid">
+      {loading ? <CardSkeletons /> : <div className={featured ? 'grid featured' : 'grid'}>
         {shown.map((p) => (
           <PropertyCard key={p.propertyId} p={p} to={`/homes/${p.propertyId}`}
             saved={saved.has(p.propertyId)} onSave={toggle && (() => toggle(p.propertyId))} />
