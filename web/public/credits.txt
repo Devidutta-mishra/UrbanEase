@@ -17,3 +17,20 @@ Freely licensed photos found through Openverse.
 - laundry-1.jpg: by None, CC0, https://www.rawpixel.com/image/5958360/free-public-domain-cc0-photo
 - laundry-2.jpg: by freestocks.org, CC0, https://www.flickr.com/photos/135396164@N05/23745702205
 - laundry-3.jpg: by pasukaru76, CC0, https://www.flickr.com/photos/38451115@N04/5978407145
+
+Sample photos used on listings (not photos of the actual homes):
+- listings/p2.jpg: "Free modern living room interior" by None, CC0, https://www.rawpixel.com/image/5915137/image-light-public-domain-plants
+- listings/p3.jpg: "Free minimalist living room interior" by None, CC0, https://www.rawpixel.com/image/5927318/photo-image-public-domain-minimalist-house
+- listings/p4.jpg: "Free living room interior design" by None, CC0, https://www.rawpixel.com/image/5917348/image-frame-light-public-domain
+- listings/p5.jpg: "Free living room interior design" by None, CC0, https://www.rawpixel.com/image/5927053/photo-image-frame-light-public-domain
+- listings/p9.jpg: "Free minimalist living room interior" by None, CC0, https://www.rawpixel.com/image/5927077/photo-image-public-domain-minimalist-house
+- listings/p13.jpg: "Free bedroom interior design" by None, CC0, https://www.rawpixel.com/image/5903851/photo-image-public-domain-interior-free
+- listings/p14.jpg: "Free bedroom interior image" by None, CC0, https://www.rawpixel.com/image/5917601/image-public-domain-wood-house
+- listings/p17.jpg: "Bedroom interior design" by None, CC0, https://www.rawpixel.com/image/5920688/photo-image-public-domain-house-home
+- listings/p26.jpg: "Modern apartment interior" by None, CC0, https://www.rawpixel.com/image/6043333/photo-image-public-domain-table-room
+- listings/p30.jpg: "Modern apartment interior" by None, CC0, https://www.rawpixel.com/image/6043312/photo-image-public-domain-table-living-room
+- listings/p31.jpg: "bright apartment interior decorated shelves" by None, CC0, https://www.rawpixel.com/image/3337468/free-photo-image-interior-door-wood-house
+- listings/p32.jpg: "Apartment interior wooden table framed" by None, CC0, https://www.rawpixel.com/image/3283660/free-photo-image-wall-interior-desk
+- listings/p67.jpg: "Kitchen Interior design" by None, CC0, https://www.rawpixel.com/image/6043001/photo-image-public-domain-house-kitchen
+- listings/p69.jpg: "Free modern kitchen interior image" by None, CC0, https://www.rawpixel.com/image/5924425/photo-image-public-domain-kitchen-living-room
+- listings/p71.jpg: "Free kitchen interior design image" by None, CC0, https://www.rawpixel.com/image/5913547/image-public-domain-kitchen-red
