@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { allowed, moderate, type Action } from '../lib/data'
+import { Link } from 'react-router'
+import { allowed, deleteListing, moderate, type Action } from '../lib/data'
 import { date } from '../lib/format'
 import { APPROVAL_LABEL, type Property } from '../lib/types'
 import { useAction } from './ui'
@@ -7,7 +8,7 @@ import { useAction } from './ui'
 const FIELDS = ['Title', 'Rent', 'Bedrooms', 'Bathrooms', 'Furnishing', 'Floor', 'Description', 'Photos', 'Location']
 
 /** Admin actions for one listing, shared by the approvals list and the property page. */
-export default function Moderation({ p }: { p: Property }) {
+export default function Moderation({ p, onDeleted }: { p: Property; onDeleted?: () => void }) {
   const { busy, run } = useAction()
   const [form, setForm] = useState<'reject' | 'changes' | ''>('')
   const [comment, setComment] = useState('')
@@ -24,6 +25,9 @@ export default function Moderation({ p }: { p: Property }) {
         {can('hide') && <button className="btn secondary small" disabled={!!busy} onClick={() => act('hide', 'Listing hidden.', 'Hide this listing from tenants?')}>Hide</button>}
         {can('unhide') && <button className="btn small" disabled={!!busy} onClick={() => act('unhide', 'Listing restored.')}>Unhide</button>}
         {can('archive') && <button className="btn secondary small" disabled={!!busy} onClick={() => act('archive', 'Listing archived.', 'Archive this listing?')}>Archive</button>}
+        <Link className="btn secondary small" to={`/admin/edit/${p.propertyId}`}>Edit</Link>
+        <button className="btn danger small" disabled={!!busy} onClick={() => confirm(`Delete “${p.title}” permanently? Tenants who already paid keep their record.`)
+          && run('delete', () => deleteListing(p, p.ownerId), 'Listing deleted.').then((ok) => ok && onDeleted?.())}>Delete</button>
       </div>
       {form && (
         <form className="mod" onSubmit={(e) => {

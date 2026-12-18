@@ -51,7 +51,7 @@ function GuestOnly({ children }: { children: ReactNode }) {
 
 const TITLES: Record<string, string> = {
   '/homes': 'Browse properties', '/tiffin': 'Tiffin services', '/laundry': 'Laundry services', '/login': 'Log in', '/signup': 'Create account', '/reset': 'Reset password', '/account': 'Your profile',
-  '/saved': 'Saved properties', '/my-homes': 'My homes', '/tenant-details': 'Tenant details', '/owner': 'My listings', '/owner/new': 'Add a listing', '/owner/tenants': 'Interested tenants',
+  '/saved': 'Saved properties', '/my-homes': 'My homes', '/tenant-details': 'Tenant details', '/owner': 'My listings', '/owner/new': 'Add a listing', '/admin/edit': 'Edit listing', '/owner/tenants': 'Interested tenants',
   '/admin': 'Approvals', '/admin/users': 'Users',
 }
 
@@ -69,7 +69,7 @@ function Routing() {
   const { pathname, hash } = useLocation()
   useEffect(() => { if (!hash) toTop(); requestAnimationFrame(() => ScrollTrigger.refresh()) }, [pathname, hash])
   useEffect(() => {
-    const t = TITLES[pathname] ?? (pathname.startsWith('/homes/') ? 'Property' : pathname.startsWith('/owner/edit') ? 'Edit listing' : '')
+    const t = TITLES[pathname] ?? (pathname.startsWith('/homes/') ? 'Property' : (pathname.startsWith('/owner/edit') || pathname.startsWith('/admin/edit')) ? 'Edit listing' : '')
     document.title = t ? `${t} · UrbanEase` : 'UrbanEase · Verified rental homes'
   }, [pathname])
   const bare = ['/login', '/signup', '/reset'].includes(pathname)
@@ -96,6 +96,7 @@ function Routing() {
           <Route path="/owner" element={<Guard role="owner"><Dashboard /></Guard>} />
           <Route path="/owner/new" element={<Guard role="owner"><ListingForm /></Guard>} />
           <Route path="/owner/edit/:id" element={<Guard role="owner"><ListingForm /></Guard>} />
+          <Route path="/admin/edit/:id" element={<Guard role="admin"><ListingForm /></Guard>} />
           <Route path="/owner/tenants" element={<Guard role="owner"><Tenants /></Guard>} />
           <Route path="/admin" element={<Guard role="admin"><Approvals /></Guard>} />
           <Route path="/admin/users" element={<Guard role="admin"><Users /></Guard>} />

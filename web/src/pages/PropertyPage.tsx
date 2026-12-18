@@ -138,7 +138,7 @@ export default function PropertyPage() {
         </div>
 
         <aside className="side">
-          {profile?.role === 'admin' && <div className="panel"><p className="label">Moderation</p><p className="status-line">Status: <Badge status={p.approvalStatus} /></p><Moderation p={p} /></div>}
+          {profile?.role === 'admin' && <div className="panel"><p className="label">Moderation</p><p className="status-line">Status: <Badge status={p.approvalStatus} /></p><Moderation p={p} onDeleted={() => nav('/admin')} /></div>}
           <div className="panel">
             <p className="rent">{rupees(p.rent)}<small> / month</small></p>
             <dl className="costs">

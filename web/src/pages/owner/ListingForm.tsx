@@ -59,6 +59,8 @@ export default function ListingForm() {
   const [files, setFiles] = useState<File[]>([])
   const [error, setError] = useState('')
   const [loaded, setLoaded] = useState(!editing)
+  const admin = profile?.role === 'admin'
+  const home = admin ? '/admin' : '/owner'
 
   useEffect(() => {
     if (editing && existing.data && !loaded) { setF(toForm(existing.data)); setKept(existing.data.imageUrls); setLoaded(true) }
@@ -67,15 +69,15 @@ export default function ListingForm() {
   useEffect(() => {
     if (!profile) return
     const fill = (name: string, phone: string) => setF((v) => ({ ...v, ownerName: v.ownerName || name, ownerPhone: v.ownerPhone || phone.replace(/\D/g, '').slice(-10) }))
-    if (id) getContact(id, profile.uid).then((c) => fill(c.name, c.phone))
+    if (id) { if (existing.data) getContact(id, existing.data.ownerId).then((c) => fill(c.name, c.phone)) }
     else fill(profile.displayName, profile.phoneNumber)
-  }, [id, profile?.uid, loaded])
+  }, [id, profile?.uid, loaded, existing.data?.ownerId])
 
   if (editing && (existing.loading || !loaded) && !existing.error) {
     if (!existing.loading && !existing.data) return <div className="page"><Empty title="Listing not found" /></div>
     return <div className="page"><Spinner /></div>
   }
-  if (editing && existing.data && (existing.data.ownerId !== user!.uid || !OWNER_EDITABLE.includes(existing.data.approvalStatus))) {
+  if (editing && existing.data && !admin && (existing.data.ownerId !== user!.uid || !OWNER_EDITABLE.includes(existing.data.approvalStatus))) {
     return <div className="page"><Empty title="This listing cannot be edited right now" text="Listings under review are locked until the review is complete." /></div>
   }
 
@@ -105,20 +107,20 @@ export default function ListingForm() {
     const input = toInput(f)
     run('save', async () => {
       const { failed } = editing
-        ? await updateListing(existing.data!, input, kept, files, contact)
+        ? await updateListing(existing.data!, input, kept, files, contact, admin)
         : await createListing(user!.uid, input, files, contact)
       const done = editing ? 'Listing updated.' : 'Listing submitted for review.'
       toast(failed ? `${done} Photos could not be uploaded; you can add them later.` : done)
-      nav('/owner')
+      nav(home)
     })
   }
 
   return (
     <div className="page narrow-wide">
-      <PageHead back="/owner" title={editing ? 'Edit listing' : 'Add a listing'}
-        text={editing ? 'Changes to a live listing are reviewed again before they are published.' : 'Your listing will be published once our team has reviewed it.'} />
+      <PageHead back={home} title={editing ? 'Edit listing' : 'Add a listing'}
+        text={admin ? 'Administrator edit: the listing keeps its current status.' : editing ? 'Changes to a live listing are reviewed again before they are published.' : 'Your listing will be published once our team has reviewed it.'} />
       <form className="listing-form" onSubmit={submit} noValidate>
-        <Section title="Your contact details" text="Shared only with tenants who pay to view them. Please give your real name and number.">
+        <Section title={admin ? 'Owner contact details' : 'Your contact details'} text="Shared only with tenants who pay to view them. Please give a real name and number.">
           {text('ownerName', 'Your name', { autoComplete: 'name', maxLength: 80 })}
           {text('ownerPhone', 'Your phone number', { type: 'tel', inputMode: 'numeric', autoComplete: 'tel', maxLength: 14, placeholder: '10-digit mobile number' })}
           {text('maxOccupants', 'Maximum people allowed', { type: 'number', min: 1, max: 20, placeholder: 'Students or bachelors' })}
@@ -177,7 +179,7 @@ export default function ListingForm() {
         </Section>
         {error && <p className="form-error" role="alert">{error}</p>}
         <div className="form-actions">
-          <button type="button" className="btn secondary" onClick={() => nav('/owner')}>Cancel</button>
+          <button type="button" className="btn secondary" onClick={() => nav(home)}>Cancel</button>
           <button className="btn" disabled={busy === 'save'}>{busy === 'save' ? 'Saving…' : editing ? 'Save changes' : 'Submit for review'}</button>
         </div>
       </form>

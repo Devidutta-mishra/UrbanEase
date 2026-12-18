@@ -141,14 +141,21 @@ const CONTENT_KEYS = Object.keys(BLANK_PROPERTY).filter((k) => ![
   'requestedChangeFields', 'previousApprovalStatus', 'reviewHistory'].includes(k)) as (keyof Property)[]
 
 /** Saves owner edits. Changing a live listing, or editing a returned one, sends it back for review. */
-export async function updateListing(current: Property, input: ListingInput, keptUrls: string[], newPhotos: File[], contact: Contact) {
-  if (!OWNER_EDITABLE.includes(current.approvalStatus)) throw new Error('This listing is under review and cannot be edited right now.')
+export async function updateListing(current: Property, input: ListingInput, keptUrls: string[], newPhotos: File[], contact: Contact, asAdmin = false) {
+  if (!asAdmin && !OWNER_EDITABLE.includes(current.approvalStatus)) throw new Error('This listing is under review and cannot be edited right now.')
   const { urls, failed } = await uploadListingPhotos(newPhotos)
   const imageUrls = [...keptUrls, ...urls]
   const next = { ...current, ...input, imageUrls }
   const changed = CONTENT_KEYS.some((k) => JSON.stringify(next[k]) !== JSON.stringify(current[k]))
   const resubmit = (current.approvalStatus === 'approved' && changed) || ['changes_requested', 'rejected'].includes(current.approvalStatus)
   const content = Object.fromEntries(CONTENT_KEYS.map((k) => [k, next[k]]))
+  if (asAdmin) {
+    // An administrator's edit keeps the listing's status and is recorded in its history.
+    await updateDoc(doc(properties, current.propertyId), { ...content,
+      reviewHistory: arrayUnion({ status: current.approvalStatus, comment: 'Edited by administrator', requestedFields: [], actorRole: 'admin', createdAt: Date.now() }) })
+    await saveContact(current.propertyId, current.ownerId, contact)
+    return { resubmit: false, failed }
+  }
   await updateDoc(doc(properties, current.propertyId), resubmit
     ? { ...content, approvalStatus: 'pending', adminComment: '', requestedChangeFields: [], submittedAt: Date.now(), reviewHistory: arrayUnion(entry('pending', 'Resubmitted for verification')) }
     : content)
