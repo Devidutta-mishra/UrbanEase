@@ -32,6 +32,20 @@ export default function Home() {
           ))}
         </div>
       </section>
+      <section className="section ub-promo-wrap">
+        <Link to="/connect" className="ub-promo">
+          <div>
+            <p className="kicker">New · UBConnect</p>
+            <h2>Find a roommate who actually fits.</h2>
+            <p>Match with students and working bachelors by age, budget, habits and how close they live to you.</p>
+            <span className="btn light">Try UBConnect <Icon name="arrow" /></span>
+          </div>
+          <div className="ub-promo-radar" aria-hidden>
+            <span /><span /><span /><i className="sw" />
+            {[[28, 30], [64, 22], [72, 62], [36, 70], [52, 46]].map(([x, y], n) => <b key={n} style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${n * 0.4}s` }} />)}
+          </div>
+        </Link>
+      </section>
       <Steps />
       <Owners />
       <Faq />

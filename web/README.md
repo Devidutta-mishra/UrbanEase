@@ -24,6 +24,7 @@ From the repository root:
 - Tenants complete mandatory details, then pay ₹49 per property to unlock the owner contact. **Payment is a demo**: Razorpay is not connected and unlocks are created by the browser. Before charging money, create unlocks from a server after verifying the payment.
 - Aadhaar: only the last four digits are stored and the card photo is not uploaded.
 - Tiffin and laundry pages are sample data; bookings are kept in the browser only.
+- UBConnect (`/connect`) is a roommate-matching preview with sample profiles. Location is read in the browser only and never saved; connect requests are stored in the browser.
 - New collections: `unlocks`, `tenantProfiles`, `listingContacts`. The website no longer creates `requests`; the Android app still does.
 - Admins are users whose `users/{uid}.role` is `admin`.
 - Photos upload to `images/` and `avatars/` in Storage, which is not set up on the project yet. Listings save without photos until it is.

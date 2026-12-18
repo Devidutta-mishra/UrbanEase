@@ -60,6 +60,7 @@ export function Nav() {
       <Link to="/" aria-label="UrbanEase home"><Logo /></Link>
       <div className="links">
         <NavLink to="/homes">Browse homes</NavLink>
+        <NavLink to="/connect">UBConnect <span className="new">New</span></NavLink>
         <NavLink to="/tiffin">Tiffin</NavLink>
         <NavLink to="/laundry">Laundry</NavLink>
         {role === 'owner' && <><NavLink to="/owner" end>My listings</NavLink><NavLink to="/owner/tenants">Tenants</NavLink></>}
@@ -105,7 +106,7 @@ export function Footer() {
     <footer>
       <div className="foot-top">
         <div><Logo /><p>Verified rental properties, listed directly by owners.</p></div>
-        <div><h4>Tenants</h4><Link to="/homes">Browse homes</Link><Link to="/tiffin">Tiffin services</Link><Link to="/laundry">Laundry services</Link><button onClick={() => section('how')}>How it works</button><button onClick={() => section('faq')}>FAQ</button></div>
+        <div><h4>Tenants</h4><Link to="/homes">Browse homes</Link><Link to="/connect">UBConnect roommates</Link><Link to="/tiffin">Tiffin services</Link><Link to="/laundry">Laundry services</Link><button onClick={() => section('how')}>How it works</button><button onClick={() => section('faq')}>FAQ</button></div>
         <div><h4>Owners</h4><button onClick={listProperty}>List a property</button><button onClick={() => section('owners')}>Why list with us</button></div>
         <div><h4>Account</h4>{user ? <><Link to="/account">Profile</Link><button onClick={() => { nav('/'); logOut() }}>Log out</button></> : <><Link to="/login">Log in</Link><Link to="/signup">Create account</Link></>}<a href="/credits.txt" target="_blank" rel="noreferrer">Photo credits</a></div>
       </div>

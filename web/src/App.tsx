@@ -16,6 +16,7 @@ const Saved = lazy(() => import('./pages/Tenant').then((m) => ({ default: m.Save
 const MyHomes = lazy(() => import('./pages/Tenant').then((m) => ({ default: m.MyHomes })))
 const Pay = lazy(() => import('./pages/Pay').then((m) => ({ default: m.Pay })))
 const Unlocked = lazy(() => import('./pages/Pay').then((m) => ({ default: m.Unlocked })))
+const Connect = lazy(() => import('./pages/Connect'))
 const Services = lazy(() => import('./pages/Services'))
 const TenantDetails = lazy(() => import('./pages/TenantDetails'))
 const Dashboard = lazy(() => import('./pages/owner/Dashboard'))
@@ -51,7 +52,7 @@ function GuestOnly({ children }: { children: ReactNode }) {
 }
 
 const TITLES: Record<string, string> = {
-  '/homes': 'Browse properties', '/tiffin': 'Tiffin services', '/laundry': 'Laundry services', '/login': 'Log in', '/signup': 'Create account', '/reset': 'Reset password', '/account': 'Your profile',
+  '/homes': 'Browse properties', '/connect': 'UBConnect', '/tiffin': 'Tiffin services', '/laundry': 'Laundry services', '/login': 'Log in', '/signup': 'Create account', '/reset': 'Reset password', '/account': 'Your profile',
   '/saved': 'Saved properties', '/my-homes': 'My homes', '/tenant-details': 'Tenant details', '/owner': 'My listings', '/owner/new': 'Add a listing', '/admin/edit': 'Edit listing', '/owner/tenants': 'Interested tenants',
   '/admin': 'Approvals', '/admin/users': 'Users',
 }
@@ -84,6 +85,7 @@ function Routing() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/homes" element={<Browse />} />
+          <Route path="/connect" element={<Connect />} />
           <Route path="/tiffin" element={<Services key="tiffin" kind="tiffin" />} />
           <Route path="/laundry" element={<Services key="laundry" kind="laundry" />} />
           <Route path="/homes/:id" element={<PropertyPage />} />
