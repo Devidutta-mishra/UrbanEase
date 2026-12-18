@@ -37,10 +37,14 @@ export function Nav() {
   const [menu, setMenu] = useState(false)
   const [raised, setRaised] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
+  const bar = useRef<HTMLElement>(null)
 
   useEffect(() => { setOpen(false); setMenu(false) }, [pathname])
   useEffect(() => {
-    const on = () => setRaised(scrollY > 8)
+    const on = () => {
+      setRaised(scrollY > 8)
+      if (bar.current) bar.current.style.transform = `scaleX(${scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight)})`
+    }
     const away = (e: MouseEvent) => { if (!menuRef.current?.contains(e.target as Node)) setMenu(false) }
     addEventListener('scroll', on, { passive: true }); addEventListener('click', away)
     return () => { removeEventListener('scroll', on); removeEventListener('click', away) }
@@ -52,6 +56,7 @@ export function Nav() {
 
   return (
     <nav className={`nav${raised ? ' raised' : ''}${open ? ' open' : ''}`}>
+      <i className="progress" ref={bar as React.RefObject<HTMLElement & HTMLUnknownElement>} aria-hidden />
       <Link to="/" aria-label="UrbanEase home"><Logo /></Link>
       <div className="links">
         <NavLink to="/homes">Browse homes</NavLink>

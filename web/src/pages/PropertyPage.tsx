@@ -3,20 +3,28 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { useAuth } from '../lib/auth'
 import { getContact, saveReview, setFavorite, useLive, watchFavorites, watchProperty, watchReviews, watchUnlock } from '../lib/data'
 import { date, rupees } from '../lib/format'
-import { AMENITIES, isLive, UNLOCK_FEE, type Contact as OwnerContact, type Review } from '../lib/types'
+import { AMENITIES, isLive, UNLOCK_FEE, type Contact as OwnerContact, type Property, type Review } from '../lib/types'
 import { Badge, Contact, Empty, Spinner, useAction } from '../components/ui'
 import Icon from '../components/Icon'
 import Moderation, { History } from '../components/Moderation'
+import Cover from '../components/Cover'
 
-function Gallery({ urls, title }: { urls: string[]; title: string }) {
+function Gallery({ p }: { p: Property }) {
+  const urls = p.imageUrls
   const [i, setI] = useState(0)
   const [full, setFull] = useState(false)
-  if (!urls.length) return <div className="gallery"><div className="g-main nophoto"><Icon name="home" size={48} /></div></div>
   const step = (d: number) => setI((i + d + urls.length) % urls.length)
   return (
     <>
       <div className="gallery">
-        <button className="g-main" onClick={() => setFull(true)} aria-label="Open photo"><img src={urls[i]} alt={title} /></button>
+        <div className="g-stage">
+          {urls.length
+            ? <button className="g-main" onClick={() => setFull(true)} aria-label="Open photo"><img key={urls[i]} src={urls[i]} alt={p.title} /></button>
+            : <div className="g-main"><Cover seed={p.propertyId} /><span className="cover-note glass">Photos coming soon</span></div>}
+          <div className="g-top"><span className="chip glass"><Icon name="check" size={13} /> Verified listing</span><span className="chip glass">{p.propertyType || 'Property'}</span></div>
+          {urls.length > 1 && <button className="g-count glass" onClick={() => setFull(true)}><Icon name="grid" size={14} /> {urls.length} photos</button>}
+          <div className="g-bottom glass"><div><strong>{rupees(p.rent)}</strong><small> / month</small></div><span><Icon name="pin" size={15} /> {p.location}</span></div>
+        </div>
         {urls.length > 1 && (
           <div className="g-thumbs">
             {urls.map((u, n) => <button key={u} className={n === i ? 'on' : ''} onClick={() => setI(n)} aria-label={`Photo ${n + 1}`}><img src={u} alt="" /></button>)}
@@ -25,7 +33,7 @@ function Gallery({ urls, title }: { urls: string[]; title: string }) {
       </div>
       {full && (
         <div className="lightbox" role="dialog" aria-label="Photos" onClick={() => setFull(false)} onKeyDown={(e) => { if (e.key === 'Escape') setFull(false); if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1) }} tabIndex={-1} ref={(el) => el?.focus()}>
-          <img src={urls[i]} alt={title} onClick={(e) => e.stopPropagation()} />
+          <img src={urls[i]} alt={p.title} onClick={(e) => e.stopPropagation()} />
           {urls.length > 1 && <>
             <button className="lb-prev" onClick={(e) => { e.stopPropagation(); step(-1) }} aria-label="Previous"><Icon name="back" /></button>
             <button className="lb-next" onClick={(e) => { e.stopPropagation(); step(1) }} aria-label="Next"><Icon name="arrow" /></button>
@@ -90,16 +98,15 @@ export default function PropertyPage() {
   const saved = favs.data.has(p.propertyId)
 
   const details: [string, string][] = ([
-    ['Property type', p.propertyType], ['Bedrooms', p.rooms ? `${p.rooms}` : ''], ['Bathrooms', p.bathrooms ? `${p.bathrooms}` : ''],
-    ['Furnishing', p.furnishing], ['Floor', p.floorNo], ['Total floors', p.totalFloors], ['Balcony', p.balcony], ['Parking', p.parking],
-    ['Preferred tenant', p.preferredTenant], ['Maximum people', p.maxOccupants ? String(p.maxOccupants) : ''], ['Lease duration', p.leaseDuration], ['Available from', p.availableFrom ? date(p.availableFrom) : ''],
+    ['Floor', p.floorNo], ['Total floors', p.totalFloors], ['Balcony', p.balcony], ['Parking', p.parking],
+    ['Preferred tenant', p.preferredTenant], ['Lease duration', p.leaseDuration], ['Available from', p.availableFrom ? date(p.availableFrom) : ''],
   ] as [string, string][]).filter(([, v]) => v)
   const amenities = AMENITIES.filter(([k]) => p[k])
 
   return (
     <div className="page detail">
       <button className="back" onClick={() => (history.length > 1 ? nav(-1) : nav('/homes'))}><Icon name="back" size={16} /> Back</button>
-      <Gallery urls={p.imageUrls} title={p.title} />
+      <Gallery p={p} />
 
       <div className="detail-grid">
         <div>
@@ -115,13 +122,19 @@ export default function PropertyPage() {
               </button>
             )}
           </div>
+          <ul className="keyfacts">
+            <li className="glass"><Icon name="bed" size={22} /><strong>{p.rooms || '—'}</strong><span>Bedrooms</span></li>
+            <li className="glass"><Icon name="bath" size={22} /><strong>{p.bathrooms || '—'}</strong><span>Bathrooms</span></li>
+            <li className="glass"><Icon name="home" size={22} /><strong>{p.furnishing || '—'}</strong><span>Furnishing</span></li>
+            <li className="glass"><Icon name="user" size={22} /><strong>{p.maxOccupants || '—'}</strong><span>People allowed</span></li>
+          </ul>
           {reviews.data.length > 0 && <p className="rating-line"><Stars n={avg} /> {avg.toFixed(1)} · {reviews.data.length} review{reviews.data.length > 1 ? 's' : ''}</p>}
 
           <section className="block"><h2>Overview</h2>
             <dl className="facts">{details.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
           </section>
           {amenities.length > 0 && <section className="block"><h2>Amenities</h2>
-            <ul className="amenities">{amenities.map(([k, l]) => <li key={k}><Icon name="check" size={16} /> {l}</li>)}</ul></section>}
+            <ul className="amenities">{amenities.map(([k, l]) => <li key={k} className="glass"><Icon name="check" size={16} /> {l}</li>)}</ul></section>}
           {p.description && <section className="block"><h2>About this property</h2><p className="prose">{p.description}</p></section>}
 
           <section className="block"><h2>Reviews</h2>
@@ -129,7 +142,7 @@ export default function PropertyPage() {
               <ul className="reviews">{reviews.data.map((r) => (
                 <li key={r.reviewId}><div className="r-head"><strong>{r.reviewerName}</strong><Stars n={r.rating} size={14} /><small>{date(r.createdAt)}</small></div>{r.comment && <p>{r.comment}</p>}</li>
               ))}</ul>
-            ) : <p className="muted">{user ? 'No reviews yet.' : 'Log in to read reviews.'}</p>}
+            ) : <div className="empty-reviews"><Stars n={0} size={22} /><p className="muted">{user ? 'No reviews yet. Tenants who pay to view this property can review it.' : 'Log in to read reviews.'}</p></div>}
             {unlocked && profile && !isOwner && (
               <ReviewForm key={myReview?.reviewId ?? 'new'} mine={myReview} busy={busy === 'review'}
                 onSave={(r, c) => run('review', () => saveReview(p, profile, r, c), 'Thank you. Your review has been saved.')} />
@@ -153,7 +166,11 @@ export default function PropertyPage() {
             ) : canPay ? (
               <>
                 <Link className="btn full" to={`/pay/${p.propertyId}`}>Pay ₹{UNLOCK_FEE} to see owner details</Link>
-                <p className="muted small">One-time fee for this property. You get the owner’s name and phone number.</p>
+                <ul className="trust-list">
+                  <li><Icon name="check" size={15} /> Verified listing</li>
+                  <li><Icon name="check" size={15} /> One-time fee, no brokerage</li>
+                  <li><Icon name="check" size={15} /> Saved in My homes for good</li>
+                </ul>
               </>
             ) : <p className="muted">{profile?.role === 'owner' ? 'Owner details can be viewed from a tenant account.' : 'This property is not available right now.'}</p>}
           </div>
@@ -162,7 +179,11 @@ export default function PropertyPage() {
             <p className="label">Owner</p>
             {showContact
               ? <Contact name={owner?.name ?? '…'} phone={owner?.phone} />
-              : <p className="locked"><Icon name="shield" size={16} /> Name and contact number are shown after payment.</p>}
+              : <div className="locked-contact">
+                  <div className="blur-lines" aria-hidden><i /><i /></div>
+                  <span className="lock"><Icon name="shield" size={16} /></span>
+                  <p className="muted small">Name and contact number are shown after payment.</p>
+                </div>}
           </div>
           {(isOwner || profile?.role === 'admin') && <div className="panel"><p className="label">Review history</p><History p={p} /></div>}
         </aside>

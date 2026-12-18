@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import Icon from './Icon'
+import Cover from './Cover'
 import { rupees } from '../lib/format'
 import type { Property } from '../lib/types'
 import type { ReactNode } from 'react'
@@ -11,7 +12,7 @@ export default function PropertyCard({ p, to, saved, onSave, corner }: {
     <article className="card">
       <Link to={to} className="card-link">
         <div className="shot">
-          {p.imageUrls[0] ? <img src={p.imageUrls[0]} alt={p.title} loading="lazy" /> : <div className="nophoto"><Icon name="home" size={36} /></div>}
+          {p.imageUrls[0] ? <img src={p.imageUrls[0]} alt={p.title} loading="lazy" /> : <Cover seed={p.propertyId} />}
           <span className="tag">{p.propertyType || 'Property'}</span>
           <span className="price">{rupees(p.rent)}<small> / month</small></span>
         </div>

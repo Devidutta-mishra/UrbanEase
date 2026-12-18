@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from './lib/auth'
 import { startSmoothScroll, ScrollTrigger, toTop } from './lib/motion'
 import { Footer, Nav } from './components/Chrome'
 import { Empty, Spinner, ToastProvider, useToast } from './components/ui'
+import Reveal from './components/Reveal'
 import Home from './pages/Home'
 import Browse from './pages/Browse'
 const PropertyPage = lazy(() => import('./pages/PropertyPage'))
@@ -75,6 +76,8 @@ function Routing() {
   const bare = ['/login', '/signup', '/reset'].includes(pathname)
   return (
     <>
+      <div className="ambient" aria-hidden><i /><i /><i /></div>
+      <Reveal />
       {!bare && <Nav />}
       <main key={pathname} className="enter">
         <Suspense fallback={<div className="page"><Spinner /></div>}>

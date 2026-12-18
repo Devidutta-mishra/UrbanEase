@@ -3,6 +3,8 @@ import { useAuth } from '../../lib/auth'
 import { deleteListing, setAvailability, submitForReview, useLive, watchOwnerProperties, watchOwnerUnlocks } from '../../lib/data'
 import { date, rupees } from '../../lib/format'
 import { OWNER_EDITABLE, type Property, type Unlock } from '../../lib/types'
+import { Thumb } from '../../components/Cover'
+import CountUp from '../../components/CountUp'
 import { Badge, Empty, PageHead, Spinner, useAction } from '../../components/ui'
 import Icon from '../../components/Icon'
 
@@ -33,7 +35,7 @@ export default function Dashboard() {
       <PageHead title={`Welcome, ${profile?.displayName.split(' ')[0] || 'Owner'}`} text="Manage your listings and see who is interested."
         action={<Link className="btn" to="/owner/new"><Icon name="plus" size={16} /> Add a listing</Link>} />
       <div className="stats">
-        {stats.map(([k, v]) => <div className="stat" key={k}><span>{k}</span><strong>{v}</strong></div>)}
+        {stats.map(([k, v]) => <div className="stat" key={k}><span>{k}</span><strong><CountUp n={v} /></strong></div>)}
       </div>
       {stats[3][1] > 0 && <Link to="/owner/tenants" className="note link-note">{stats[3][1]} tenant{stats[3][1] > 1 ? 's have' : ' has'} viewed your contact details. <Icon name="arrow" size={14} /></Link>}
 
@@ -42,7 +44,7 @@ export default function Dashboard() {
         <div className="rows">
           {list.map((p) => (
             <article className="row" key={p.propertyId}>
-              <Link to={`/homes/${p.propertyId}`} className="row-thumb">{p.imageUrls[0] ? <img src={p.imageUrls[0]} alt="" /> : null}</Link>
+              <Link to={`/homes/${p.propertyId}`} className="row-thumb"><Thumb url={p.imageUrls[0]} seed={p.propertyId} /></Link>
               <div className="row-main">
                 <div className="row-title"><Link to={`/homes/${p.propertyId}`}><h3>{p.title || 'Untitled listing'}</h3></Link><Badge status={p.approvalStatus} /></div>
                 <p className="muted">{p.location} · {rupees(p.rent)} / month · Added {date(p.createdAt)}</p>

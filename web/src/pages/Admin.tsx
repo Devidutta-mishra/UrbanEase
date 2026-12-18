@@ -4,6 +4,8 @@ import { setSuspended, useLive, useProfiles, watchAllProperties, watchMyUnlocks,
 import Moderation from '../components/Moderation'
 import { date, rupees } from '../lib/format'
 import { ROLE_LABEL, type Profile, type Unlock, type Property } from '../lib/types'
+import { Thumb } from '../components/Cover'
+import CountUp from '../components/CountUp'
 import { Badge, Contact, Empty, PageHead, Spinner, useAction } from '../components/ui'
 
 const TABS = [
@@ -14,7 +16,7 @@ const TABS = [
 function ListingRow({ p, owner }: { p: Property; owner: Profile | null | undefined }) {
   return (
     <article className="row">
-      <Link to={`/homes/${p.propertyId}`} className="row-thumb">{p.imageUrls[0] ? <img src={p.imageUrls[0]} alt="" /> : null}</Link>
+      <Link to={`/homes/${p.propertyId}`} className="row-thumb"><Thumb url={p.imageUrls[0]} seed={p.propertyId} /></Link>
       <div className="row-main">
         <div className="row-title"><Link to={`/homes/${p.propertyId}`}><h3>{p.title || 'Untitled listing'}</h3></Link><Badge status={p.approvalStatus} /></div>
         <p className="muted">{p.location} · {rupees(p.rent)} / month · {date(p.submittedAt || p.createdAt)}</p>
@@ -57,7 +59,7 @@ export function Approvals() {
     <div className="page">
       <PageHead title="Approvals" text="Review listings before tenants can see them." />
       <div className="stats">
-        {TABS.map(([k, label]) => <div className="stat" key={k}><span>{label}</span><strong>{inTab(k).length}</strong></div>)}
+        {TABS.map(([k, label]) => <div className="stat" key={k}><span>{label}</span><strong><CountUp n={inTab(k).length} /></strong></div>)}
       </div>
       <div className="tools">
         <div className="seg" role="tablist">{TABS.map(([k, label]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{label}</button>)}</div>

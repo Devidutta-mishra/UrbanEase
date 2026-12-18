@@ -10,13 +10,13 @@ const home = (role: string) => (role === 'owner' ? '/owner' : role === 'admin' ?
 function Shell({ title, text, children }: { title: string; text: string; children: ReactNode }) {
   return (
     <div className="auth">
+      <img className="auth-bg" src="/photos/hero-1-sm.jpg" srcSet="/photos/hero-1-sm.jpg 900w, /photos/hero-1.jpg 2000w" sizes="100vw" alt="" />
       <div className="auth-card">
         <Link to="/" className="auth-logo"><Logo /></Link>
         <h1>{title}</h1>
         <p className="muted">{text}</p>
         {children}
       </div>
-      <div className="auth-art" aria-hidden><img src="/photos/hero-1.jpg" alt="" /></div>
     </div>
   )
 }

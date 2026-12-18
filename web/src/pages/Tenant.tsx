@@ -5,6 +5,7 @@ import { getContact, setFavorite, useLive, watchAllProperties, watchFavorites, w
 import { date, rupees } from '../lib/format'
 import { isLive, type Contact, type Property, type Unlock } from '../lib/types'
 import PropertyCard from '../components/PropertyCard'
+import { Thumb } from '../components/Cover'
 import { Badge, Contact as ContactCard, Empty, PageHead, Spinner, useAction } from '../components/ui'
 
 export function Saved() {
@@ -35,7 +36,7 @@ function PaidRow({ u }: { u: Unlock }) {
   useEffect(() => { getContact(u.propertyId, u.ownerId).then(setOwner) }, [u.unlockId])
   return (
     <article className="row">
-      <Link to={`/homes/${u.propertyId}`} className="row-thumb">{u.property.image ? <img src={u.property.image} alt="" /> : null}</Link>
+      <Link to={`/homes/${u.propertyId}`} className="row-thumb"><Thumb url={u.property.image} seed={u.propertyId} /></Link>
       <div className="row-main">
         <Link to={`/homes/${u.propertyId}`}><h3>{u.property.title}</h3></Link>
         <p className="muted">{u.property.location} · {rupees(u.property.rent)} / month</p>
