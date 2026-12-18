@@ -21,7 +21,7 @@ export default function Owners() {
       </div>
       <div className="owners-copy">
         <p className="kicker">For owners</p>
-        <h2>List your property with UrbanEase.</h2>
+        <h2>List your property with UrbanEazz.</h2>
         <ul>
           <li><Icon name="check" /> Add property details and photographs in minutes</li>
           <li><Icon name="check" /> Our team reviews the listing before it is published</li>

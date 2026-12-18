@@ -1,10 +1,10 @@
-# UrbanEase website
+# UrbanEazz website
 
 React + Vite site in this folder. It uses the same Firebase project as the Android app in `app/` (Auth, Firestore, Storage), with the same collections and field names.
 
 ## Run locally
 
-1. Copy `.env.example` to `.env.local` and fill in the Firebase web config of the UrbanEase project (Project settings → General → Your apps).
+1. Copy `.env.example` to `.env.local` and fill in the Firebase web config of the UrbanEazz project (Project settings → General → Your apps).
 2. `npm install`
 3. `npm run dev` and open http://localhost:5180
 

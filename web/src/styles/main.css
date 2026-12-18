@@ -818,7 +818,7 @@ h1 { font-size: clamp(2.9rem, 6.6vw, 6.2rem); letter-spacing: -.035em; line-heig
 @media (max-width: 600px) { .search-row > button { padding: 15px; } .tile-label { font-size: .95rem; padding: 10px 14px; } }
 @media (max-width: 600px) { .search-row > button { padding: 15px; } .tile-label { font-size: .95rem; padding: 10px 14px; } }
 
-/* ---------- Why UrbanEase: feature explorer ---------- */
+/* ---------- Why UrbanEazz: feature explorer ---------- */
 .why2 { display: grid; grid-template-columns: 1.05fr .95fr; gap: clamp(36px, 5vw, 84px); align-items: center; }
 .why2-media { position: relative; aspect-ratio: 4/4.5; border-radius: 32px; overflow: hidden; background: var(--sand); box-shadow: 0 50px 90px -50px rgba(43,35,29,.65); }
 .why2-stack { position: absolute; inset: -7% 0; }
@@ -926,7 +926,7 @@ h1 { font-size: clamp(2.9rem, 6.6vw, 6.2rem); letter-spacing: -.035em; line-heig
 }
 @media (max-width: 1080px) { .how2 { grid-template-columns: 1fr; } }
 
-/* ---------- Why UrbanEase: the usual way vs UrbanEase ---------- */
+/* ---------- Why UrbanEazz: the usual way vs UrbanEazz ---------- */
 .why3 { max-width: 1440px; }
 .why3-panel { position: relative; isolation: isolate; overflow: hidden; border-radius: 36px; display: grid; grid-template-columns: .85fr 1.15fr; gap: clamp(28px, 4vw, 64px); align-items: center;
   padding: clamp(28px, 5vw, 72px); min-height: 640px; box-shadow: 0 60px 100px -60px rgba(43,35,29,.7); }

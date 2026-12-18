@@ -6,7 +6,7 @@ import { goTo } from '../lib/motion'
 import { Avatar, useToast } from './ui'
 import Icon from './Icon'
 
-export const Logo = () => <span className="logo"><span className="mark"><Icon name="home" size={16} /></span>UrbanEase</span>
+export const Logo = () => <span className="logo"><span className="mark"><Icon name="home" size={16} /></span>UrbanEazz</span>
 
 /** Scrolls to a home-page section, navigating home first when needed. */
 export function useSection() {
@@ -57,7 +57,7 @@ export function Nav() {
   return (
     <nav className={`nav${raised ? ' raised' : ''}${open ? ' open' : ''}`}>
       <i className="progress" ref={bar as React.RefObject<HTMLElement & HTMLUnknownElement>} aria-hidden />
-      <Link to="/" aria-label="UrbanEase home"><Logo /></Link>
+      <Link to="/" aria-label="UrbanEazz home"><Logo /></Link>
       <div className="links">
         <NavLink to="/homes">Browse homes</NavLink>
         <NavLink to="/connect">UBConnect <span className="new">New</span></NavLink>
@@ -110,7 +110,7 @@ export function Footer() {
         <div><h4>Owners</h4><button onClick={listProperty}>List a property</button><button onClick={() => section('owners')}>Why list with us</button></div>
         <div><h4>Account</h4>{user ? <><Link to="/account">Profile</Link><button onClick={() => { nav('/'); logOut() }}>Log out</button></> : <><Link to="/login">Log in</Link><Link to="/signup">Create account</Link></>}<a href="/credits.txt" target="_blank" rel="noreferrer">Photo credits</a></div>
       </div>
-      <p className="copy">© {new Date().getFullYear()} UrbanEase. All rights reserved.</p>
+      <p className="copy">© {new Date().getFullYear()} UrbanEazz. All rights reserved.</p>
     </footer>
   )
 }

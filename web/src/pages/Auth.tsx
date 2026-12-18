@@ -48,7 +48,7 @@ export function Login() {
         {error && <p className="form-error" role="alert">{error}</p>}
         <button className="btn full" disabled={busy}>{busy ? 'Logging in…' : 'Log in'}</button>
       </form>
-      <p className="switch-line">New to UrbanEase? <Link to={`/signup${params.get('next') ? `?next=${params.get('next')}` : ''}`}>Create an account</Link></p>
+      <p className="switch-line">New to UrbanEazz? <Link to={`/signup${params.get('next') ? `?next=${params.get('next')}` : ''}`}>Create an account</Link></p>
     </Shell>
   )
 }
@@ -74,7 +74,7 @@ export function Signup() {
     catch (err) { setError(errorText(err)) } finally { setBusy(false) }
   }
   return (
-    <Shell title="Create your account" text="Join UrbanEase to rent or list verified properties.">
+    <Shell title="Create your account" text="Join UrbanEazz to rent or list verified properties.">
       <div className="role-pick" role="radiogroup" aria-label="Account type">
         {([['bachelor', 'I am looking for a home', 'search'], ['owner', 'I want to list a property', 'home']] as const).map(([r, label, icon]) => (
           <button key={r} type="button" role="radio" aria-checked={role === r} className={role === r ? 'on' : ''} onClick={() => setRole(r)}>

@@ -72,7 +72,7 @@ function Routing() {
   useEffect(() => { if (!hash) toTop(); requestAnimationFrame(() => ScrollTrigger.refresh()) }, [pathname, hash])
   useEffect(() => {
     const t = TITLES[pathname] ?? (pathname.startsWith('/homes/') ? 'Property' : (pathname.startsWith('/owner/edit') || pathname.startsWith('/admin/edit')) ? 'Edit listing' : '')
-    document.title = t ? `${t} · UrbanEase` : 'UrbanEase · Verified rental homes'
+    document.title = t ? `${t} · UrbanEazz` : 'UrbanEazz · Verified rental homes'
   }, [pathname])
   const bare = ['/login', '/signup', '/reset'].includes(pathname)
   return (

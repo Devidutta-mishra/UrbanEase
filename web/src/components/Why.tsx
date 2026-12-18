@@ -38,13 +38,13 @@ export default function Why() {
       <div className="why3-panel">
         <img className="why3-bg" src="/photos/hero-4-sm.jpg" srcSet="/photos/hero-4-sm.jpg 900w, /photos/hero-4.jpg 2000w" sizes="100vw" alt="" loading="lazy" />
         <div className="why3-copy">
-          <p className="kicker">Why UrbanEase</p>
+          <p className="kicker">Why UrbanEazz</p>
           <h2>Renting, without the usual headaches.</h2>
           <p>Built for students and working bachelors who want a real home without brokers, fake listings or surprises.</p>
           {homes.length > 0 && <span className="why3-live"><span className="live-dot" /> <strong><CountUp n={homes.length} /></strong> verified homes live now</span>}
         </div>
         <div className="compare">
-          <div className="cmp-head"><span>The usual way</span><span><span className="mark"><Icon name="home" size={14} /></span>With UrbanEase</span></div>
+          <div className="cmp-head"><span>The usual way</span><span><span className="mark"><Icon name="home" size={14} /></span>With UrbanEazz</span></div>
           {ROWS.map(([old, title, text]) => (
             <div className="cmp-row" key={title}>
               <p className="cmp-old"><span className="x"><Icon name="x" size={13} /></span><span className="t"><span>{old}</span></span></p>
